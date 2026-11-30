@@ -423,6 +423,8 @@ body.authenticated .container{display:block!important}
       <p class="section-intro">Your sign-in details for this private workspace.</p>
       <p><strong>Email:</strong> <span id="settingsEmail">—</span></p>
       <p><strong>Account name:</strong> <span id="settingsName">—</span></p>
+      <p><strong>Access level:</strong> <span id="settingsRole">Not signed in</span></p>
+      <p id="settingsAccessNote" class="muted">Your access depends on your account role.</p>
       <div class="row"><button type="button" id="settingsResetPassword" class="secondary">Send password reset email</button><button type="button" id="settingsLogout" class="danger">Log out</button></div>
       <p id="settingsMessage" class="muted" aria-live="polite"></p>
     </div>
@@ -655,6 +657,9 @@ let scheduleCursor = new Date(); scheduleCursor.setDate(1);
 let scheduleSelected = today();
 let filter = "all", search = "", editingId = null, nextId = Date.now(), newsCat = "";
 let db = null, userId = null, sampleFn = null, loaded = false, saveTimer = null;
+let workHubIsOwner = false;
+const WORKHUB_OWNER_EMAIL = "ishikaaggwork07@gmail.com";
+const MEMBER_RESTRICTED_TABS = ["news", "blogs", "social"];
 
 function today() { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 function addDays(n) { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
@@ -1012,6 +1017,7 @@ function askAI(instruction) {
 
 /* ---------- events ---------- */
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
+  if (!workHubIsOwner && MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab)) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
   ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings"].forEach(v => $("#view-" + v).hidden = v !== btn.dataset.tab);
   document.body.dataset.view = btn.dataset.tab;
@@ -1164,9 +1170,27 @@ renderSocial();
   const logout = () => auth.signOut();
   document.getElementById("ownerLogout").onclick = logout;
   document.getElementById("settingsLogout").onclick = logout;
+  const applyAccountPermissions = user => {
+    workHubIsOwner = (user.email || "").trim().toLowerCase() === WORKHUB_OWNER_EMAIL;
+    document.body.dataset.accountRole = workHubIsOwner ? "owner" : "member";
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.hidden = !workHubIsOwner && MEMBER_RESTRICTED_TABS.includes(tab.dataset.tab);
+    });
+    MEMBER_RESTRICTED_TABS.forEach(name => {
+      const panel = document.getElementById("view-" + name);
+      if (panel && !workHubIsOwner) panel.hidden = true;
+    });
+    const role = document.getElementById("settingsRole");
+    const note = document.getElementById("settingsAccessNote");
+    if (role) role.textContent = workHubIsOwner ? "Owner · Full access" : "Member · Limited access";
+    if (note) note.textContent = workHubIsOwner
+      ? "You have full access to all WorkHub sections and owner controls."
+      : "You can manage your own tasks, workspaces and personal planning. News, Blogs and Social Media are reserved for the owner.";
+  };
   const showSettingsAccount = user => {
     document.getElementById("settingsEmail").textContent = user.email || "Email not available";
     document.getElementById("settingsName").textContent = user.displayName || "Personal account";
+    applyAccountPermissions(user);
   };
   const openDashboardHome = () => {
     // Always land at the top of the Dashboard after sign-in.
@@ -1186,6 +1210,9 @@ renderSocial();
   const startUserSession = async user => {
     if (!user) {
       document.body.classList.remove("authenticated");
+      document.body.dataset.accountRole = "";
+      workHubIsOwner = false;
+      document.querySelectorAll(".tab").forEach(tab => { tab.hidden = false; });
       window.currentWorkHubUser = null;
       window.workHubFirestore = null;
       return;

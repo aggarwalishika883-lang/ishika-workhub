@@ -7,6 +7,16 @@ service cloud.firestore {
         && request.auth.uid == userId;
     }
 
+    // Main owner/admin can inspect and manage every user workspace document.
+    // This also supports collectionGroup("workspace") in the Admin Console.
+    function isMainOwner() {
+      return request.auth != null
+        && request.auth.token.email == "ishikaaggwork07@gmail.com";
+    }
+    match /{path=**}/workspace/{documentId} {
+      allow read, write: if isMainOwner();
+    }
+
     // Deny all other Firestore access unless a future feature adds an explicit rule.
     match /{document=**} {
       allow read, write: if false;

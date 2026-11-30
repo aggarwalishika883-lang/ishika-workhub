@@ -1107,7 +1107,7 @@ function askAI(instruction) {
 
 /* ---------- events ---------- */
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
-  if (!workHubIsOwner && MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab)) return;
+  if (!workHubIsOwner && (btn.dataset.tab === "admin" || MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab))) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
   ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
   document.body.dataset.view = btn.dataset.tab;

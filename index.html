@@ -354,6 +354,53 @@ button.primary,button:not(.secondary):not(.danger):not(.utility-btn):not(.tab){b
 .auth-brand{color:#d7baff!important}
 @media(max-width:760px){.app-header:before{right:18px;bottom:10px;font-size:.55rem}.app-header{padding:26px 22px!important}}
 </style>
+
+<style id="workhub-dual-theme-polish">
+/* Balanced light/dark palette. Theme preference is controlled by body[data-theme]. */
+html{color-scheme:dark}
+body[data-theme="dark"]{
+ --bg:#100b20;--surface:#1b1430;--text:#f5efff;--muted:#b7aaca;
+ --border:rgba(202,174,255,.19);--accent:#b99aff;
+ color:var(--text)!important;
+ background:radial-gradient(ellipse at 12% 0%,rgba(116,72,185,.24),transparent 34%),radial-gradient(ellipse at 92% 16%,rgba(75,49,130,.22),transparent 32%),linear-gradient(145deg,#100b20,#17102a 58%,#100b20)!important;
+}
+body[data-theme="light"]{
+ --bg:#f6f3fc;--surface:#fff;--text:#27203a;--muted:#716982;
+ --border:#e7def3;--accent:#7650b1;--shadow:0 12px 34px rgba(65,42,104,.08);
+ color:var(--text)!important;
+ background:radial-gradient(ellipse at 10% 0%,rgba(178,145,229,.19),transparent 34%),radial-gradient(ellipse at 92% 18%,rgba(222,204,248,.32),transparent 32%),linear-gradient(145deg,#fbf9ff,#f1ecf9 60%,#faf8ff)!important;
+}
+body[data-theme="light"]:before{opacity:.12;background-image:radial-gradient(1px 1px at 8% 18%,#7857a9 99%,transparent),radial-gradient(1px 1px at 73% 12%,#9c7bc5 99%,transparent),radial-gradient(1px 1px at 43% 72%,#7857a9 99%,transparent);background-size:260px 220px}
+body[data-theme="light"] .app-header{background:radial-gradient(circle at 82% 20%,rgba(255,255,255,.18),transparent 28%),linear-gradient(115deg,#30204d 0%,#563b7d 52%,#8064ad 100%)!important;box-shadow:0 18px 46px rgba(75,48,116,.18)!important}
+body[data-theme="light"] .app-header:before{color:rgba(255,255,255,.34)}
+body[data-theme="light"] .utility-bar{color:#55476b}
+body[data-theme="light"] .utility-btn{background:#fff!important;color:#55436d!important;border:1px solid #e4d9ef!important;box-shadow:0 3px 12px rgba(67,43,101,.06)}
+body[data-theme="light"] .tabs{background:rgba(255,255,255,.82)!important;border:1px solid #e8e0f1!important;box-shadow:0 8px 28px rgba(67,43,101,.06)}
+body[data-theme="light"] .tab{background:transparent!important;color:#675978!important}
+body[data-theme="light"] .tab.active,body[data-theme="light"] .tab[aria-current="page"]{background:linear-gradient(135deg,#7650b1,#a17bc9)!important;color:#fff!important;box-shadow:0 7px 18px rgba(118,80,177,.2)}
+body[data-theme="light"] .card,body[data-theme="light"] .stat,body[data-theme="light"] .social-post,body[data-theme="light"] .task-card,body[data-theme="light"] .calendar-card,body[data-theme="light"] .blog-card{background:rgba(255,255,255,.94)!important;color:#27203a!important;border-color:#e7def3!important;box-shadow:0 10px 30px rgba(65,42,104,.07)!important}
+body[data-theme="light"] h1,body[data-theme="light"] h2,body[data-theme="light"] h3,body[data-theme="light"] strong,body[data-theme="light"] .page-heading{color:#302343}
+body[data-theme="light"] p,body[data-theme="light"] .muted,body[data-theme="light"] .section-intro{color:#716982}
+body[data-theme="light"] input,body[data-theme="light"] select,body[data-theme="light"] textarea{background:#fff!important;color:#302343!important;border-color:#ded2eb!important;box-shadow:inset 0 1px 2px rgba(50,30,80,.025)}
+body[data-theme="light"] input::placeholder,body[data-theme="light"] textarea::placeholder{color:#9a8eaa!important}
+body[data-theme="light"] .notice,body[data-theme="light"] .pill{background:#f1eafa!important;border-color:#e0d2f0!important;color:#65478b!important}
+body[data-theme="light"] button.primary,body[data-theme="light"] button:not(.secondary):not(.danger):not(.utility-btn):not(.tab){color:#fff}
+body[data-theme="light"] .auth-screen{background:radial-gradient(circle at 15% 12%,rgba(142,94,207,.18),transparent 32%),linear-gradient(145deg,#f6f0ff,#e9def7)!important}
+body[data-theme="light"] .auth-layout{box-shadow:0 28px 80px rgba(49,31,78,.2)!important}
+body[data-theme="light"] .app-footer{color:#81748f}
+body[data-theme="dark"] .tabs{background:rgba(28,19,46,.88)!important;border-color:var(--border)!important}
+body[data-theme="dark"] .card,body[data-theme="dark"] .stat,body[data-theme="dark"] .social-post,body[data-theme="dark"] .task-card,body[data-theme="dark"] .calendar-card,body[data-theme="dark"] .blog-card{background:linear-gradient(150deg,#241a39,#191229)!important;color:#f5efff!important;border-color:var(--border)!important}
+body[data-theme="dark"] h1,body[data-theme="dark"] h2,body[data-theme="dark"] h3,body[data-theme="dark"] strong,body[data-theme="dark"] .page-heading{color:#f7f0ff}
+body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{background:#120d21!important;color:#f7f0ff!important;border-color:rgba(198,166,242,.27)!important}
+body[data-theme="dark"] .utility-btn{background:#231839!important;color:#eee4ff!important}
+body[data-theme="dark"] .tab{background:#231839!important;color:#cdbce5!important}
+body[data-theme="dark"] .tab.active{background:linear-gradient(135deg,#7854b5,#a27bdc)!important;color:#fff!important}
+body[data-theme="dark"] .notice,body[data-theme="dark"] .pill{background:rgba(151,112,202,.13)!important;color:#e8d9ff!important}
+#themeToggle{min-width:112px;transition:transform .2s ease,background .2s ease}
+#themeToggle:hover{transform:translateY(-2px)}
+@media(prefers-reduced-motion:no-preference){body,.card,.stat,.tabs,.tab,.utility-btn,input,select,textarea{transition:background-color .25s ease,color .25s ease,border-color .25s ease,box-shadow .25s ease}}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -697,13 +744,29 @@ const PRI = { high: 0, medium: 1, low: 2 };
 // Global workspace utilities: local theme preference and portable JSON backup.
 (function initWorkHubUtilities(){
   const savedTheme = localStorage.getItem("workhub-theme");
-  if (savedTheme === "dark") document.body.dataset.theme = "dark";
+  document.body.dataset.theme = savedTheme === "light" ? "light" : "dark";
+  document.documentElement.style.colorScheme = document.body.dataset.theme;
   const dateLabel = document.getElementById("todayLabel");
   if (dateLabel) dateLabel.textContent = new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   const year = document.getElementById("footerYear"); if (year) year.textContent = "© " + new Date().getFullYear();
   const theme = document.getElementById("themeToggle");
-  if (theme) theme.addEventListener("click",()=>{const dark=document.body.dataset.theme!=="dark";if(dark)document.body.dataset.theme="dark";else delete document.body.dataset.theme;localStorage.setItem("workhub-theme",dark?"dark":"light");theme.innerHTML=dark?"☀ <span>Light mode</span>":"☾ <span>Dark mode</span>";});
-  if (theme && document.body.dataset.theme === "dark") theme.innerHTML="☀ <span>Light mode</span>";
+  const syncThemeControls = () => {
+    const dark = document.body.dataset.theme === "dark";
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    if (theme) {
+      theme.innerHTML = dark ? "☀ <span>Light mode</span>" : "☾ <span>Dark mode</span>";
+      theme.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+    }
+    const settingsTheme = document.getElementById("settingsThemeToggle");
+    if (settingsTheme) settingsTheme.textContent = dark ? "Switch to light theme" : "Switch to dark theme";
+  };
+  if (theme) theme.addEventListener("click",()=>{
+    const next = document.body.dataset.theme === "dark" ? "light" : "dark";
+    document.body.dataset.theme = next;
+    localStorage.setItem("workhub-theme",next);
+    syncThemeControls();
+  });
+  syncThemeControls();
   const backup=document.getElementById("exportBackup");
   if(backup) backup.addEventListener("click",()=>{try{const payload={app:"Ishika WorkHub",exportedAt:new Date().toISOString(),data:state};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Ishika-WorkHub-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}catch(e){alert("Could not export your backup in this browser.");}});
 })();

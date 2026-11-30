@@ -462,9 +462,15 @@ button.primary,button:not(.secondary):not(.danger):not(.utility-btn):not(.tab){b
     <button class="tab" data-tab="assistant">AI Assistant</button>
     <button class="tab" data-tab="suggestions">Suggestions</button>
     <button class="tab" data-tab="settings">Settings</button>
+    <button class="tab" data-tab="admin" hidden>Admin Console</button>
   </nav>
 
   <section id="view-dashboard"></section>
+
+  <section id="view-admin" hidden>
+    <div class="page-heading"><div><div class="eyebrow">OWNER CONTROL CENTRE</div><h1>Admin Console</h1><p class="section-intro">Review account workspaces stored in WorkHub. User records are identified by Firebase UID.</p></div><button type="button" id="adminRefresh" class="secondary">Refresh accounts</button></div>
+    <div class="card"><div class="row" style="align-items:center;justify-content:space-between"><div><h2>Registered workspaces</h2><p class="section-intro">Only the main admin account can open this section.</p></div><span class="pill" id="adminCount">Not loaded</span></div><p id="adminStatus" class="muted" aria-live="polite">Select Refresh accounts to load user workspaces.</p><div id="adminUsers" class="stack"></div></div>
+  </section>
 
   <section id="view-settings" hidden>
     <div class="page-heading"><div><div class="eyebrow">ACCOUNT & PRIVACY</div><h1>Settings</h1><p class="section-intro">Manage your account and personal workspace preferences.</p></div></div>
@@ -708,6 +714,7 @@ let scheduleSelected = today();
 let filter = "all", search = "", editingId = null, nextId = Date.now(), newsCat = "";
 let db = null, userId = null, sampleFn = null, loaded = false, saveTimer = null;
 let workHubIsOwner = false;
+let adminWorkspaceDocs = [];
 const WORKHUB_OWNER_EMAIL = "ishikaaggwork07@gmail.com";
 const MEMBER_RESTRICTED_TABS = ["news", "blogs", "social"];
 
@@ -941,6 +948,39 @@ function renderNews() {
   $("#newsChips").innerHTML = ["", ...NEWS_CATS, "General"].map(c => `<button type="button" class="${newsCat === c ? "" : "secondary"}" data-cat="${esc(c)}">${c || "All"}</button>`).join("");
 }
 
+// Owner-only account inspection. Firestore rules independently enforce this permission.
+async function loadAdminUsers(){
+  const status=$("#adminStatus"), list=$("#adminUsers"), count=$("#adminCount");
+  if(!workHubIsOwner || !window.workHubFirestore){status.textContent="Admin access is not available for this account.";return;}
+  status.textContent="Loading account workspaces…"; list.innerHTML=""; count.textContent="Loading";
+  try{
+    const snap=await window.workHubFirestore.collectionGroup("workspace").get();
+    adminWorkspaceDocs=snap.docs.map(doc=>({uid:doc.ref.parent.parent ? doc.ref.parent.parent.id : "Unknown",id:doc.id,data:doc.data()})).sort((a,b)=>a.uid.localeCompare(b.uid));
+    count.textContent=String(adminWorkspaceDocs.length)+" workspace(s)";
+    status.textContent=adminWorkspaceDocs.length ? "Workspace records loaded. Email addresses are not currently stored with these records." : "No workspace records were found.";
+    list.innerHTML=adminWorkspaceDocs.map((item,i)=>{
+      const d=item.data||{}, tasks=Array.isArray(d.tasks)?d.tasks:[], workspaces=Array.isArray(d.workspaces)?d.workspaces:[];
+      const done=tasks.filter(t=>t.done).length;
+      const detail=tasks.length ? tasks.map(t=>"<li><strong>"+esc(t.title||"Untitled task")+"</strong> <span class=\"muted\">· "+esc(t.priority||"medium")+" · "+(t.done?"Completed":"Open")+" · "+esc(t.due||"No due date")+"</span></li>").join("") : "<li>No tasks saved.</li>";
+      return "<article class=\"social-post\"><div class=\"row\" style=\"align-items:center;justify-content:space-between\"><strong>Account "+(i+1)+"</strong><span class=\"pill\">"+tasks.length+" tasks</span></div><p class=\"muted\">Firebase UID: <code>"+esc(item.uid)+"</code></p><div class=\"meta\"><span>"+workspaces.length+" workspaces</span><span>"+done+" completed</span><span>"+(Array.isArray(d.events)?d.events.length:0)+" calendar events</span></div><div class=\"row\"><button type=\"button\" class=\"secondary\" data-admin-view=\""+i+"\">View details</button><button type=\"button\" class=\"secondary\" data-admin-export=\""+i+"\">Export workspace</button></div><div id=\"adminDetail"+i+"\" hidden><h3>Workspaces</h3><ul>"+(workspaces.map(w=>"<li>"+esc(w.name||"Unnamed workspace")+"</li>").join("")||"<li>None</li>")+"</ul><h3>Tasks</h3><ul>"+detail+"</ul><p class=\"muted\">News: "+(Array.isArray(d.news)?d.news.length:0)+" · Social drafts: "+(Array.isArray(d.socialPosts)?d.socialPosts.length:0)+" · Suggestions: "+(Array.isArray(d.suggestions)?d.suggestions.length:0)+"</p></div></article>";
+    }).join("");
+  }catch(error){
+    console.error("Admin workspace listing failed:",error);
+    status.textContent="Could not load workspaces. Confirm the updated Firestore rules have been published, then refresh.";
+    count.textContent="Access unavailable";
+  }
+}
+$("#adminRefresh").addEventListener("click",loadAdminUsers);
+$("#adminUsers").addEventListener("click",e=>{
+  const view=e.target.closest("[data-admin-view]"), exp=e.target.closest("[data-admin-export]");
+  if(view){const box=$("#adminDetail"+view.dataset.adminView);if(box)box.hidden=!box.hidden;}
+  if(exp){
+    const item=adminWorkspaceDocs[Number(exp.dataset.adminExport)];if(!item)return;
+    const blob=new Blob([JSON.stringify({app:"Ishika WorkHub",userId:item.uid,exportedAt:new Date().toISOString(),data:item.data},null,2)],{type:"application/json"});
+    const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="WorkHub-user-"+item.uid+"-backup.json";a.click();URL.revokeObjectURL(url);
+  }
+});
+
 function render() {
   renderDashboard();
   renderWorkspaces();
@@ -1069,7 +1109,7 @@ function askAI(instruction) {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   if (!workHubIsOwner && MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab)) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
-  ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings"].forEach(v => $("#view-" + v).hidden = v !== btn.dataset.tab);
+  ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
   document.body.dataset.view = btn.dataset.tab;
   render();
 }));
@@ -1224,7 +1264,7 @@ renderSocial();
     workHubIsOwner = (user.email || "").trim().toLowerCase() === WORKHUB_OWNER_EMAIL;
     document.body.dataset.accountRole = workHubIsOwner ? "owner" : "member";
     document.querySelectorAll(".tab").forEach(tab => {
-      tab.hidden = !workHubIsOwner && MEMBER_RESTRICTED_TABS.includes(tab.dataset.tab);
+      tab.hidden = (tab.dataset.tab === "admin" && !workHubIsOwner) || (!workHubIsOwner && MEMBER_RESTRICTED_TABS.includes(tab.dataset.tab));
     });
     MEMBER_RESTRICTED_TABS.forEach(name => {
       const panel = document.getElementById("view-" + name);
@@ -1232,7 +1272,7 @@ renderSocial();
     });
     const role = document.getElementById("settingsRole");
     const note = document.getElementById("settingsAccessNote");
-    if (role) role.textContent = workHubIsOwner ? "Owner · Full access" : "Member · Limited access";
+    if (role) role.textContent = workHubIsOwner ? "Main Owner & Admin · Full access" : "Member · Limited access";
     if (note) note.textContent = workHubIsOwner
       ? "You have full access to all WorkHub sections and owner controls."
       : "You can manage your own tasks, workspaces and personal planning. News, Blogs and Social Media are reserved for the owner.";
@@ -1250,7 +1290,7 @@ renderSocial();
       if (active) tab.setAttribute("aria-current", "page");
       else tab.removeAttribute("aria-current");
     });
-    ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings"].forEach(view => {
+    ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(view => {
       const panel = document.getElementById("view-" + view);
       if (panel) panel.hidden = view !== "dashboard";
     });

@@ -297,6 +297,13 @@ body.authenticated [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
 </style>
 
+<style id="workhub-auth-screen-hide-fix">
+/* The login screen must fully disappear after Firebase confirms sign-in.
+   This selector intentionally overrides the more specific login layout rules. */
+body.authenticated #authScreen.auth-screen{display:none!important;visibility:hidden!important;pointer-events:none!important;height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:hidden!important}
+body:not(.authenticated) #authScreen.auth-screen{display:grid!important;visibility:visible!important}
+body.authenticated .container{display:block!important}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

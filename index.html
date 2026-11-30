@@ -279,6 +279,24 @@ button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
 @media(max-width:760px){#authScreen .inspire-stage{min-height:0}#authScreen .inspire-avatar{width:58px;height:58px;margin:8px 0 10px;font-size:1.8rem}#authScreen .inspire-slide .namjoon-quote{font-size:1.08rem}#authScreen .inspire-slide .namjoon-korean{font-size:.86rem}#authScreen .inspire-controls{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){#authScreen .inspire-slide{animation:none}}
 </style>
+<style id="workhub-natural-page-scroll-fix">
+/* Keep the signed-in workspace in normal document flow so the whole page scrolls naturally. */
+html{height:auto!important;min-height:100%;overflow-y:auto!important;scroll-behavior:smooth}
+body{height:auto!important;min-height:100vh!important;overflow-x:hidden!important;overflow-y:auto!important}
+body.authenticated{overflow-y:auto!important}
+body.authenticated .container{display:block!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+body.authenticated .workspace-shell{height:auto!important;min-height:0!important;overflow:visible!important;align-items:start!important}
+body.authenticated .tabs{position:relative!important;top:auto!important;align-self:start!important;max-height:none!important;overflow:visible!important}
+body.authenticated .workspace-shell>section{min-height:0!important;height:auto!important;overflow:visible!important}
+body.authenticated .app-header,body.authenticated .utility-bar{position:relative!important}
+body.authenticated [hidden]{display:none!important}
+@media(max-width:900px){
+ body.authenticated .tabs{position:relative!important;top:auto!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:100%!important}
+ body.authenticated .workspace-shell{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

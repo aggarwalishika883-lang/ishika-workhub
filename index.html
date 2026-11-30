@@ -7,6 +7,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <style>
   :root { --bg:#f4f6fb; --surface:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --accent:#7c3aed; --high:#e11d48; --medium:#d97706; --low:#059669; --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 14px rgba(15,23,42,.05); }
   body[data-view="workspaces"] { --accent:#9333ea; }
@@ -123,17 +124,17 @@ body.authenticated .auth-screen{display:none!important}
     <p>Your private workspace. Sign in with your owner account to continue.</p>
     <form id="ownerAuthForm">
       <label for="ownerEmail">Owner email</label>
-      <input id="ownerEmail" type="email" autocomplete="username" value="ishikaaggwork07@gmail.com" readonly required>
+      <input id="ownerEmail" type="email" autocomplete="username" placeholder="Enter your email address" required>
       <label for="ownerPassword">Password</label>
       <input id="ownerPassword" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required>
       <button id="ownerSignIn" type="submit">Sign in</button>
-      <button id="ownerCreate" class="auth-secondary" type="button">Create my owner account</button>
+      <button id="ownerCreate" class="auth-secondary" type="button">Create account</button>
     </form>
     <div class="auth-divider">OR</div>
     <button id="googleSignIn" class="auth-secondary" type="button">Continue with Google</button>
     <button id="forgotPassword" class="auth-secondary" type="button">Forgot password?</button>
     <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
-    <p class="auth-note">Private access is restricted to ishikaaggwork07@gmail.com. New accounts for other email addresses are not permitted.</p>
+    <p class="auth-note">Create an account or sign in. Your workspace is private to your account.</p>
   </section>
 </div>
 <div class="container">
@@ -154,9 +155,32 @@ body.authenticated .auth-screen{display:none!important}
     <button class="tab" data-tab="reports">Reports</button>
     <button class="tab" data-tab="assistant">AI Assistant</button>
     <button class="tab" data-tab="suggestions">Suggestions</button>
+    <button class="tab" data-tab="settings">Settings</button>
   </nav>
 
   <section id="view-dashboard"></section>
+
+  <section id="view-settings" hidden>
+    <div class="page-heading"><div><div class="eyebrow">ACCOUNT & PRIVACY</div><h1>Settings</h1><p class="section-intro">Manage your account and personal workspace preferences.</p></div></div>
+    <div class="card">
+      <h2>My account</h2>
+      <p class="section-intro">Your sign-in details for this private workspace.</p>
+      <p><strong>Email:</strong> <span id="settingsEmail">—</span></p>
+      <p><strong>Account name:</strong> <span id="settingsName">—</span></p>
+      <div class="row"><button type="button" id="settingsResetPassword" class="secondary">Send password reset email</button><button type="button" id="settingsLogout" class="danger">Log out</button></div>
+      <p id="settingsMessage" class="muted" aria-live="polite"></p>
+    </div>
+    <div class="card">
+      <h2>Privacy & data</h2>
+      <p class="section-intro">Your tasks, workspaces, news, calendar, reports and social drafts are stored under your signed-in Firebase user ID. Firestore security rules must be published to enforce this separation in the cloud.</p>
+      <div class="notice">Only your signed-in account should be able to read or change its workspace data. Do not share your password. If you need to remove your account, first export a backup of your data.</div>
+    </div>
+    <div class="card">
+      <h2>Appearance</h2>
+      <p class="section-intro">Change the appearance of your workspace.</p>
+      <button type="button" id="settingsThemeToggle" class="secondary">Toggle light / dark theme</button>
+    </div>
+  </section>
 
   <section id="view-chatbot" hidden>
     <div class="card"><h2>WorkHub chatbot</h2><p class="section-intro">Ask about your tasks, deadlines, reports, news or how to use this workspace.</p>
@@ -391,21 +415,38 @@ function save() {
   if (!loaded) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(async () => {
-    try { localStorage.setItem("taskmgr", JSON.stringify(state)); } catch (e) {}
-    if (db) { try { await db.doc(docPath()).set(state); } catch (e) {} }
+    try { localStorage.setItem("taskmgr_" + userId, JSON.stringify(state)); } catch (e) {}
+    if (db) { try { await db.doc(docPath()).set(state); } catch (e) { console.error("Could not save private workspace:", e); } }
   }, 400);
 }
 async function load() {
-  try { const s = JSON.parse(localStorage.getItem("taskmgr") || "null"); if (s && Array.isArray(s.workspaces)) state = s; } catch (e) {}
+  if (!userId || !db) return;
+  loaded = false;
+  dirty = false;
+  state = { workspaces: [{ id: "w1", name: "Work" }, { id: "w2", name: "Home" }], tasks: [], activeWs: "w1", news: [], suggestions: [], events: [], socialPosts: [] };
   try {
-    const user = await claude.use("user"), dbNs = await claude.use("db");
-    if (user && dbNs) {
-      userId = await user.id(); db = dbNs;
-      const got = await db.doc(docPath()).get();
-      const data = got && (got.data ?? got);
-      if (!dirty && data && Array.isArray(data.workspaces)) state = data;
+    let saved = localStorage.getItem("taskmgr_" + userId);
+    // One-time migration: preserve the previous single-owner browser data for the original owner only.
+    if (!saved && window.currentWorkHubUser && window.currentWorkHubUser.email === "ishikaaggwork07@gmail.com") {
+      const legacy = localStorage.getItem("taskmgr");
+      if (legacy) { saved = legacy; localStorage.setItem("taskmgr_" + userId, legacy); }
     }
+    const local = JSON.parse(saved || "null");
+    if (local && Array.isArray(local.workspaces)) state = local;
   } catch (e) {}
+  try {
+    const got = await db.doc(docPath()).get();
+    if (got.exists) {
+      const data = got.data();
+      if (data && Array.isArray(data.workspaces)) state = data;
+    } else {
+      await db.doc(docPath()).set(state);
+    }
+  } catch (e) {
+    console.error("Private cloud storage is not ready. Check Firestore setup and security rules.", e);
+    const msg = document.getElementById("settingsMessage");
+    if (msg) msg.textContent = "Cloud sync is not available yet. Your changes are saved only in this browser until Firestore is configured.";
+  }
   try { sampleFn = await claude.use("sample"); } catch (e) {}
   if (!state.workspaces.length) state.workspaces = [{ id: "w1", name: "Work" }];
   if (!state.workspaces.some(w => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
@@ -415,7 +456,6 @@ async function load() {
   if (!Array.isArray(state.events)) state.events = [];
   if (!Array.isArray(state.socialPosts)) state.socialPosts = [];
   loaded = true;
-  if (dirty) save();
   if (!sampleFn) $("#aiOut").textContent = "Built-in workspace assistant is ready. Connect a compatible AI runtime for generative answers.";
   render();
   renderSocial();
@@ -701,7 +741,7 @@ function askAI(instruction) {
 /* ---------- events ---------- */
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
-  ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions"].forEach(v => $("#view-" + v).hidden = v !== btn.dataset.tab);
+  ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings"].forEach(v => $("#view-" + v).hidden = v !== btn.dataset.tab);
   document.body.dataset.view = btn.dataset.tab;
   render();
 }));
@@ -822,16 +862,14 @@ if (blogSearch) blogSearch.addEventListener('input', () => {
   document.getElementById('blogNoResults').hidden = visible > 0;
 });
 
-window.addEventListener("pagehide", () => { if (loaded) { try { localStorage.setItem("taskmgr", JSON.stringify(state)); } catch (e) {} } });
+window.addEventListener("pagehide", () => { if (loaded && userId) { try { localStorage.setItem("taskmgr_" + userId, JSON.stringify(state)); } catch (e) {} } });
 render();
 renderSocial();
-load();
 </script>
 
 <script>
-/* Firebase Authentication: single authorized owner */
+/* Firebase Authentication: multi-user private workspaces */
 (function(){
-  const OWNER_EMAIL = "ishikaaggwork07@gmail.com";
   const firebaseConfig = {
     apiKey: "AIzaSyAWu6NkSW4xAC7UbKzQzzzrGkIamVdDvxs",
     authDomain: "ishika-workhub.firebaseapp.com",
@@ -846,35 +884,51 @@ load();
   const emailInput = document.getElementById("ownerEmail");
   const passwordInput = document.getElementById("ownerPassword");
   const say = (text, isError=true) => { message.textContent = text; message.style.color = isError ? "#b42318" : "#137a4b"; };
-  const auth = firebase.initializeApp(firebaseConfig).auth();
+  const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+  const auth = app.auth();
+  const firestore = app.firestore();
+  window.workHubAuth = auth;
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
-  const checkOwner = async user => {
-    if (!user) return;
-    if ((user.email || "").toLowerCase() !== OWNER_EMAIL) {
-      await auth.signOut();
-      say("Access denied. This WorkHub is private to its owner.");
+  const logout = () => auth.signOut();
+  document.getElementById("ownerLogout").onclick = logout;
+  document.getElementById("settingsLogout").onclick = logout;
+  const showSettingsAccount = user => {
+    document.getElementById("settingsEmail").textContent = user.email || "Email not available";
+    document.getElementById("settingsName").textContent = user.displayName || "Personal account";
+  };
+  const startUserSession = async user => {
+    if (!user) {
+      document.body.classList.remove("authenticated");
+      window.currentWorkHubUser = null;
+      window.workHubFirestore = null;
       return;
     }
+    window.currentWorkHubUser = user;
+    window.workHubFirestore = firestore;
     document.body.classList.add("authenticated");
     message.textContent = "";
-    const logout = document.getElementById("ownerLogout");
-    if (logout) logout.onclick = () => auth.signOut();
+    showSettingsAccount(user);
+    if (typeof userId !== "undefined") {
+      userId = user.uid;
+      db = firestore;
+      await load();
+    }
   };
-  auth.onAuthStateChanged(user => {
-    if (user) checkOwner(user);
-    else document.body.classList.remove("authenticated");
-  });
+  auth.onAuthStateChanged(user => { startUserSession(user).catch(err => {
+    console.error(err);
+    say("Could not load your private workspace. Please check Firebase Firestore setup and security rules.");
+  }); });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const email = emailInput.value.trim().toLowerCase();
     const password = passwordInput.value;
-    if (email !== OWNER_EMAIL) return say("This email is not authorized.");
+    if (!email || password.length < 8) return say("Enter a valid email and a password of at least 8 characters.");
     say("Signing in…", false);
-    try { await auth.signInWithEmailAndPassword(OWNER_EMAIL, password); say("Signed in successfully.", false); }
+    try { await auth.signInWithEmailAndPassword(email, password); say("Signed in successfully.", false); }
     catch(error) {
       const messages = {
         "auth/invalid-credential":"Email or password is incorrect.",
-        "auth/user-not-found":"No owner account exists yet. Use Create my owner account first.",
+        "auth/user-not-found":"No account found. Create an account first.",
         "auth/wrong-password":"Email or password is incorrect.",
         "auth/too-many-requests":"Too many attempts. Please wait and try again.",
         "auth/network-request-failed":"Network error. Check your internet connection."
@@ -883,14 +937,15 @@ load();
     }
   });
   document.getElementById("ownerCreate").addEventListener("click", async () => {
+    const email = emailInput.value.trim().toLowerCase();
     const password = passwordInput.value;
-    if (emailInput.value.trim().toLowerCase() !== OWNER_EMAIL) return say("This email is not authorized.");
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return say("Enter a valid email address.");
     if (password.length < 8) return say("Choose a password with at least 8 characters.");
-    say("Creating your private owner account…", false);
-    try { await auth.createUserWithEmailAndPassword(OWNER_EMAIL, password); say("Owner account created.", false); }
+    say("Creating your account…", false);
+    try { await auth.createUserWithEmailAndPassword(email, password); say("Your private workspace is being prepared.", false); }
     catch(error) {
       const messages = {
-        "auth/email-already-in-use":"Your owner account already exists. Please sign in instead.",
+        "auth/email-already-in-use":"This email already has an account. Please sign in instead.",
         "auth/weak-password":"Please choose a stronger password.",
         "auth/operation-not-allowed":"Enable Email/Password in Firebase Authentication settings."
       };
@@ -902,33 +957,33 @@ load();
     try {
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      const result = await auth.signInWithPopup(provider);
-      if ((result.user.email || "").toLowerCase() !== OWNER_EMAIL) {
-        await auth.signOut();
-        say("Access denied. Sign in with " + OWNER_EMAIL + ".");
-      }
+      await auth.signInWithPopup(provider);
     } catch(error) {
       const messages = {
         "auth/popup-closed-by-user":"Google sign-in was cancelled.",
-        "auth/unauthorized-domain":"Add aggarwalishka883-lang.github.io to Firebase Authentication → Settings → Authorized domains.",
+        "auth/unauthorized-domain":"Add your GitHub Pages domain in Firebase Authentication → Settings → Authorized domains.",
         "auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method."
       };
       say(messages[error.code] || error.message);
     }
   });
   document.getElementById("forgotPassword").addEventListener("click", async () => {
+    const email = emailInput.value.trim().toLowerCase();
+    if (!email) return say("Enter your email address first.");
     say("Sending password reset email…", false);
-    try { await auth.sendPasswordResetEmail(OWNER_EMAIL); say("Password reset email sent to " + OWNER_EMAIL + ". Check your inbox.", false); }
-    catch(error) {
-      const messages = {
-        "auth/user-not-found":"No owner account exists yet. Create your owner account first.",
-        "auth/operation-not-allowed":"Enable Email/Password in Firebase Authentication settings."
-      };
-      say(messages[error.code] || error.message);
-    }
+    try { await auth.sendPasswordResetEmail(email); say("Password reset email sent. Check your inbox.", false); }
+    catch(error) { say(error.code === "auth/user-not-found" ? "No account exists for this email." : error.message); }
   });
+  document.getElementById("settingsResetPassword").addEventListener("click", async () => {
+    const user = auth.currentUser;
+    if (!user || !user.email) return;
+    const out = document.getElementById("settingsMessage");
+    try { await auth.sendPasswordResetEmail(user.email); out.textContent = "Password reset email sent to " + user.email + "."; }
+    catch(error) { out.textContent = "Could not send reset email: " + error.message; }
+  });
+  document.getElementById("settingsThemeToggle").addEventListener("click", () => document.getElementById("themeToggle").click());
 })();
-</script>
+</script>>
 
 </body>
 </html>

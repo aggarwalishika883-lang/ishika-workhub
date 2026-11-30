@@ -304,6 +304,56 @@ body.authenticated #authScreen.auth-screen{display:none!important;visibility:hid
 body:not(.authenticated) #authScreen.auth-screen{display:grid!important;visibility:visible!important}
 body.authenticated .container{display:block!important}
 </style>
+
+<style id="bts-inspired-workhub-theme">
+/* BTS-inspired ARMY purple night-sky theme — original fan-inspired styling */
+:root{
+ --bg:#100b20;--surface:#1b1430;--text:#f5efff;--muted:#b7aaca;
+ --border:rgba(202,174,255,.19);--accent:#b99aff;
+ --shadow:0 16px 44px rgba(0,0,0,.26);
+}
+html{color-scheme:dark}
+body{background:
+ radial-gradient(ellipse at 12% 0%,rgba(116,72,185,.24),transparent 34%),
+ radial-gradient(ellipse at 92% 16%,rgba(75,49,130,.22),transparent 32%),
+ linear-gradient(145deg,#100b20,#17102a 58%,#100b20)!important;
+ color:var(--text)!important}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.34;
+ background-image:radial-gradient(1px 1px at 8% 18%,#fff 99%,transparent),radial-gradient(1px 1px at 73% 12%,#d9c6ff 99%,transparent),radial-gradient(1px 1px at 43% 72%,#fff 99%,transparent),radial-gradient(1px 1px at 91% 83%,#d9c6ff 99%,transparent),radial-gradient(1px 1px at 23% 91%,#fff 99%,transparent);
+ background-size:260px 220px}
+.app-header{position:relative;overflow:hidden;border:1px solid rgba(211,184,255,.24)!important;
+ background:radial-gradient(circle at 82% 20%,rgba(201,163,255,.25),transparent 28%),
+ linear-gradient(115deg,#211333 0%,#39205f 52%,#6545a1 100%)!important;
+ box-shadow:0 22px 60px rgba(0,0,0,.34)!important}
+.app-header:before{content:"BTS · PURPLE UNIVERSE";display:block;position:absolute;right:34px;bottom:18px;
+ color:rgba(244,231,255,.28);font-size:.68rem;letter-spacing:.28em;font-weight:800}
+.brand-mark{color:#e0caff!important;letter-spacing:.24em}
+.app-title{color:#fff!important}
+.app-sub{color:#dfd0f3!important}
+.utility-bar{color:#e9def8}
+.utility-btn,.tab,.card,.stat,.social-post,.task-card,.calendar-card,.auth-card{
+ border-color:var(--border)!important}
+.utility-btn{background:rgba(35,24,57,.84)!important;color:#eee4ff!important}
+.tab{background:rgba(35,24,57,.78)!important;color:#cdbce5!important}
+.tab.active,.tab[aria-current="page"]{background:linear-gradient(135deg,#7854b5,#a27bdc)!important;color:#fff!important;box-shadow:0 8px 22px rgba(129,86,190,.25)}
+.card,.stat,.social-post,.task-card,.calendar-card{background:linear-gradient(150deg,rgba(36,26,57,.97),rgba(25,18,42,.97))!important;color:var(--text)!important;box-shadow:var(--shadow)!important}
+h1,h2,h3,strong,.page-heading{color:#f7f0ff}
+p,.muted,.section-intro{color:var(--muted)}
+input,select,textarea{background:#120d21!important;color:#f7f0ff!important;border-color:rgba(198,166,242,.27)!important}
+input::placeholder,textarea::placeholder{color:#8f80a6!important}
+button:not(.tab):not(.utility-btn){border-color:rgba(206,179,255,.25)}
+button.primary,button:not(.secondary):not(.danger):not(.utility-btn):not(.tab){background:linear-gradient(135deg,#7650b1,#a47bdd);color:#fff}
+.notice,.pill{background:rgba(151,112,202,.13)!important;border-color:rgba(208,180,255,.25)!important;color:#e8d9ff!important}
+.app-footer{color:#a998be}
+.auth-screen{background:radial-gradient(circle at 15% 12%,rgba(142,94,207,.25),transparent 32%),linear-gradient(145deg,#100b20,#1c1230)!important}
+.auth-layout{border-color:rgba(211,184,255,.25)!important;box-shadow:0 30px 100px rgba(0,0,0,.52)!important}
+.auth-card{background:linear-gradient(155deg,#211832,#171125)!important;color:#f8f1ff!important}
+.auth-card h1,.auth-card strong{color:#fff!important}
+.auth-card p,.auth-note{color:#c1b1d5!important}
+.auth-card input{background:#100b1d!important;color:#fff!important;border-color:rgba(204,174,255,.28)!important}
+.auth-brand{color:#d7baff!important}
+@media(max-width:760px){.app-header:before{right:18px;bottom:10px;font-size:.55rem}.app-header{padding:26px 22px!important}}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

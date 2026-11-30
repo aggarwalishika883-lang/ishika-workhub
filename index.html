@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ishika WorkHub — Your Personal Command Centre</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <style>
   :root { --bg:#f4f6fb; --surface:#ffffff; --text:#1e293b; --muted:#64748b; --border:#e2e8f0; --accent:#7c3aed; --high:#e11d48; --medium:#d97706; --low:#059669; --shadow:0 1px 3px rgba(15,23,42,.08),0 4px 14px rgba(15,23,42,.05); }
   body[data-view="workspaces"] { --accent:#9333ea; }
@@ -102,14 +104,43 @@ body[data-theme="dark"]{--bg:#111525;--surface:#1a2033;--text:#edf0fb;--muted:#a
 @media(max-width:420px){.utility-actions{width:100%}.utility-btn{flex:1;justify-content:center}.utility-greeting{font-size:.8rem}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.stat .num{font-size:1.6rem}.news-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{.utility-bar,.app-footer{display:none!important}}
 
+
+/* Firebase single-owner sign-in */
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:28px 16px;background:radial-gradient(circle at 15% 10%,#e7e4ff 0,transparent 35%),linear-gradient(145deg,#f7f7fc,#eff0fa)}
+.auth-card{width:min(100%,440px);background:#fff;border:1px solid #e8eaf2;border-radius:22px;padding:30px;box-shadow:0 18px 55px rgba(39,39,95,.12);color:#20243a}
+.auth-brand{font-size:.72rem;letter-spacing:.2em;font-weight:800;color:#6558df}.auth-card h1{font-size:1.8rem;letter-spacing:-.04em;margin:10px 0 6px}.auth-card p{color:#747b91;line-height:1.55}.auth-card label{display:block;font-weight:650;font-size:.86rem;margin:15px 0 6px}.auth-card input{width:100%;background:#fbfbfe}.auth-card button{width:100%;margin-top:12px;padding:12px}.auth-card .auth-secondary{background:#fff;color:#4f46c8;border:1px solid #dedcf8;box-shadow:none}.auth-message{font-size:.88rem;min-height:22px;margin-top:12px;color:#b42318}.auth-note{font-size:.78rem!important;margin-top:18px}.auth-divider{text-align:center;color:#9aa0b2;font-size:.8rem;margin:8px 0}
+body:not(.authenticated) .container{display:none!important}
+body.authenticated .auth-screen{display:none!important}
+@media(max-width:520px){.auth-card{padding:23px}}
+
 </style>
 </head>
 <body>
+<div id="authScreen" class="auth-screen">
+  <section class="auth-card" aria-labelledby="authTitle">
+    <div class="auth-brand">ISHIKA WORKHUB</div>
+    <h1 id="authTitle">Welcome back</h1>
+    <p>Your private workspace. Sign in with your owner account to continue.</p>
+    <form id="ownerAuthForm">
+      <label for="ownerEmail">Owner email</label>
+      <input id="ownerEmail" type="email" autocomplete="username" value="ishikaaggwork07@gmail.com" readonly required>
+      <label for="ownerPassword">Password</label>
+      <input id="ownerPassword" type="password" autocomplete="current-password" placeholder="Enter your password" minlength="8" required>
+      <button id="ownerSignIn" type="submit">Sign in</button>
+      <button id="ownerCreate" class="auth-secondary" type="button">Create my owner account</button>
+    </form>
+    <div class="auth-divider">OR</div>
+    <button id="googleSignIn" class="auth-secondary" type="button">Continue with Google</button>
+    <button id="forgotPassword" class="auth-secondary" type="button">Forgot password?</button>
+    <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
+    <p class="auth-note">Private access is restricted to ishikaaggwork07@gmail.com. New accounts for other email addresses are not permitted.</p>
+  </section>
+</div>
 <div class="container">
   <header class="app-header"><div class="hero-mini"><div><div class="brand-mark">WORKHUB ✦</div><div class="app-title">Your smart work command centre</div><div class="app-sub">Tasks, insights, conversations and content — all in one place</div></div><span class="pill" style="color:white;border-color:#ffffff80">PERSONAL WORKSPACE</span></div></header>
   <div class="utility-bar" role="toolbar" aria-label="Workspace tools">
     <div class="utility-greeting"><span class="live-dot"></span><span id="todayLabel">Your workspace</span><span class="utility-separator">·</span><span class="muted">Everything in one place</span></div>
-    <div class="utility-actions"><button type="button" class="utility-btn" id="themeToggle" aria-label="Toggle colour theme">☾ <span>Theme</span></button><button type="button" class="utility-btn" id="exportBackup">↓ <span>Export backup</span></button></div>
+    <div class="utility-actions"><button type="button" class="utility-btn" id="ownerLogout">Log out</button><button type="button" class="utility-btn" id="themeToggle" aria-label="Toggle colour theme">☾ <span>Theme</span></button><button type="button" class="utility-btn" id="exportBackup">↓ <span>Export backup</span></button></div>
   </div>
 <div class="workspace-shell">
   <nav class="tabs">
@@ -772,5 +803,108 @@ render();
 renderSocial();
 load();
 </script>
+
+<script>
+/* Firebase Authentication: single authorized owner */
+(function(){
+  const OWNER_EMAIL = "ishikaaggwork07@gmail.com";
+  const firebaseConfig = {
+    apiKey: "AIzaSyAWu6NkSW4xAC7UbKzQzzzrGkIamVdDvxs",
+    authDomain: "ishika-workhub.firebaseapp.com",
+    projectId: "ishika-workhub",
+    storageBucket: "ishika-workhub.firebasestorage.app",
+    messagingSenderId: "170797904621",
+    appId: "1:170797904621:web:646194715ea7bf137052e4",
+    measurementId: "G-HXSLQEYV1E"
+  };
+  const message = document.getElementById("authMessage");
+  const form = document.getElementById("ownerAuthForm");
+  const emailInput = document.getElementById("ownerEmail");
+  const passwordInput = document.getElementById("ownerPassword");
+  const say = (text, isError=true) => { message.textContent = text; message.style.color = isError ? "#b42318" : "#137a4b"; };
+  const auth = firebase.initializeApp(firebaseConfig).auth();
+  auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(()=>{});
+  const checkOwner = async user => {
+    if (!user) return;
+    if ((user.email || "").toLowerCase() !== OWNER_EMAIL) {
+      await auth.signOut();
+      say("Access denied. This WorkHub is private to its owner.");
+      return;
+    }
+    document.body.classList.add("authenticated");
+    message.textContent = "";
+    const logout = document.getElementById("ownerLogout");
+    if (logout) logout.onclick = () => auth.signOut();
+  };
+  auth.onAuthStateChanged(user => {
+    if (user) checkOwner(user);
+    else document.body.classList.remove("authenticated");
+  });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const email = emailInput.value.trim().toLowerCase();
+    const password = passwordInput.value;
+    if (email !== OWNER_EMAIL) return say("This email is not authorized.");
+    say("Signing in…", false);
+    try { await auth.signInWithEmailAndPassword(OWNER_EMAIL, password); say("Signed in successfully.", false); }
+    catch(error) {
+      const messages = {
+        "auth/invalid-credential":"Email or password is incorrect.",
+        "auth/user-not-found":"No owner account exists yet. Use Create my owner account first.",
+        "auth/wrong-password":"Email or password is incorrect.",
+        "auth/too-many-requests":"Too many attempts. Please wait and try again.",
+        "auth/network-request-failed":"Network error. Check your internet connection."
+      };
+      say(messages[error.code] || error.message);
+    }
+  });
+  document.getElementById("ownerCreate").addEventListener("click", async () => {
+    const password = passwordInput.value;
+    if (emailInput.value.trim().toLowerCase() !== OWNER_EMAIL) return say("This email is not authorized.");
+    if (password.length < 8) return say("Choose a password with at least 8 characters.");
+    say("Creating your private owner account…", false);
+    try { await auth.createUserWithEmailAndPassword(OWNER_EMAIL, password); say("Owner account created.", false); }
+    catch(error) {
+      const messages = {
+        "auth/email-already-in-use":"Your owner account already exists. Please sign in instead.",
+        "auth/weak-password":"Please choose a stronger password.",
+        "auth/operation-not-allowed":"Enable Email/Password in Firebase Authentication settings."
+      };
+      say(messages[error.code] || error.message);
+    }
+  });
+  document.getElementById("googleSignIn").addEventListener("click", async () => {
+    say("Opening Google sign-in…", false);
+    try {
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      const result = await auth.signInWithPopup(provider);
+      if ((result.user.email || "").toLowerCase() !== OWNER_EMAIL) {
+        await auth.signOut();
+        say("Access denied. Sign in with " + OWNER_EMAIL + ".");
+      }
+    } catch(error) {
+      const messages = {
+        "auth/popup-closed-by-user":"Google sign-in was cancelled.",
+        "auth/unauthorized-domain":"Add aggarwalishka883-lang.github.io to Firebase Authentication → Settings → Authorized domains.",
+        "auth/operation-not-allowed":"Enable Google in Firebase Authentication → Sign-in method."
+      };
+      say(messages[error.code] || error.message);
+    }
+  });
+  document.getElementById("forgotPassword").addEventListener("click", async () => {
+    say("Sending password reset email…", false);
+    try { await auth.sendPasswordResetEmail(OWNER_EMAIL); say("Password reset email sent to " + OWNER_EMAIL + ". Check your inbox.", false); }
+    catch(error) {
+      const messages = {
+        "auth/user-not-found":"No owner account exists yet. Create your owner account first.",
+        "auth/operation-not-allowed":"Enable Email/Password in Firebase Authentication settings."
+      };
+      say(messages[error.code] || error.message);
+    }
+  });
+})();
+</script>
+
 </body>
 </html>

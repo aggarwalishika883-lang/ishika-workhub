@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.auth.token.email == "ishikaaggwork07@gmail.com";
     }
     match /{path=**}/workspace/{documentId} {
-      allow read, write: if isMainOwner();
+      allow read: if isMainOwner();
     }
 
     // Deny all other Firestore access unless a future feature adds an explicit rule.

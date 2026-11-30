@@ -1161,6 +1161,21 @@ renderSocial();
     document.getElementById("settingsEmail").textContent = user.email || "Email not available";
     document.getElementById("settingsName").textContent = user.displayName || "Personal account";
   };
+  const openDashboardHome = () => {
+    // Always land at the top of the Dashboard after sign-in.
+    document.querySelectorAll(".tab").forEach(tab => {
+      const active = tab.dataset.tab === "dashboard";
+      tab.classList.toggle("active", active);
+      if (active) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    });
+    ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings"].forEach(view => {
+      const panel = document.getElementById("view-" + view);
+      if (panel) panel.hidden = view !== "dashboard";
+    });
+    document.body.dataset.view = "dashboard";
+    window.scrollTo(0, 0);
+  };
   const startUserSession = async user => {
     if (!user) {
       document.body.classList.remove("authenticated");
@@ -1173,11 +1188,14 @@ renderSocial();
     document.body.classList.add("authenticated");
     message.textContent = "";
     showSettingsAccount(user);
+    openDashboardHome();
     if (typeof userId !== "undefined") {
       userId = user.uid;
       db = firestore;
       await load();
     }
+    // Loading account data can change page height; keep the Dashboard at the top.
+    requestAnimationFrame(() => window.scrollTo(0, 0));
   };
   auth.onAuthStateChanged(user => { startUserSession(user).catch(err => {
     console.error(err);

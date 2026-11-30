@@ -115,6 +115,77 @@ body.authenticated .auth-screen{display:none!important}
 @media(max-width:520px){.auth-card{padding:23px}}
 
 </style>
+<style>
+
+/* ---------- refined WorkHub UI refresh: 2026 ---------- */
+:root{--bg:#f6f5fb;--surface:#fff;--text:#20213a;--muted:#777b92;--border:#e9e7f1;--accent:#6554d9;--shadow:0 12px 34px rgba(43,35,94,.06)}
+html{scroll-behavior:smooth}
+body{padding:0 26px 48px;background:#f6f5fb;color:#20213a;font-size:14px;line-height:1.55}
+.container{max-width:1600px;margin:0 auto 48px}
+.app-header{margin:24px 0 20px;padding:32px 36px;border-radius:24px;background:linear-gradient(115deg,#211b43 0%,#3c3478 58%,#7665e8 100%);box-shadow:0 20px 48px rgba(49,39,112,.16)}
+.app-header:after{right:10%;top:-245px;width:390px;height:390px}
+.brand-mark{font-size:.7rem;letter-spacing:.22em;color:#d7d1ff}
+.app-title{font-size:clamp(1.8rem,3.2vw,2.55rem);line-height:1.12;letter-spacing:-.055em;margin-top:10px}
+.app-sub{margin-top:9px;font-size:.96rem;color:#e2defe}
+.utility-bar{padding:0 3px 20px}
+.utility-greeting{font-size:.9rem;color:#50536c}
+.utility-actions{gap:8px}
+.utility-btn{padding:9px 13px;border-radius:11px;background:#fff;color:#4c4d68;border-color:#e8e6f0}
+.workspace-shell{grid-template-columns:250px minmax(0,1fr);gap:25px}
+.tabs{top:18px;padding:12px;border-radius:20px;background:#fff;border:1px solid #ebe9f3;box-shadow:0 10px 30px rgba(42,35,88,.055)}
+.tab{display:flex;align-items:center;min-height:43px;padding:10px 13px;border-radius:12px;color:#70738a;font-size:.9rem;font-weight:650;letter-spacing:-.01em}
+.tab:before{width:7px;height:7px;flex:0 0 7px;margin:0 13px 0 1px;background:#c9c5df}
+.tab.active{background:#f0edff;color:#5141bf}
+.tab.active:before{background:#6958df;box-shadow:0 0 0 4px #6d5ce51a}
+.tab.active:after{right:8px;background:#6958df}
+.tab:hover{background:#f7f5ff;transform:translateX(2px)}
+.workspace-shell>section{min-width:0}
+.page-heading{margin:3px 0 22px}
+.page-heading h1{font-size:2.05rem;line-height:1.2;color:#24213f}
+.eyebrow{font-size:.68rem;letter-spacing:.19em;color:#7768d9}
+.section-intro{line-height:1.65;color:#7c7d92}
+.card{padding:24px;border-radius:19px;border:1px solid #eae8f1;background:#fff;box-shadow:0 8px 26px rgba(42,35,88,.045);margin-bottom:18px}
+.card h2{font-size:1.04rem;color:#292644;margin-bottom:9px}
+.stats-grid{gap:15px;margin-bottom:19px}
+.stat{padding:20px;border-radius:17px;border:1px solid #eae8f1;background:linear-gradient(150deg,#fff,#fcfbff);box-shadow:0 8px 23px rgba(42,35,88,.04)}
+.stat .num{font-size:2.05rem;letter-spacing:-.055em;color:#2c2850}
+.stat .lbl{font-size:.82rem;color:#85849a;font-weight:650}
+input,select,textarea{border:1px solid #e6e4ef;background:#fcfbff;color:#292744;border-radius:11px;padding:11px 13px;min-height:42px}
+textarea{min-height:100px}
+input:focus,select:focus,textarea:focus{outline:3px solid #6b5ce522;border-color:#8e82e8}
+button{border-radius:11px;padding:10px 15px;font-weight:680;transition:transform .16s,box-shadow .16s,background .16s}
+button:not(.secondary):not(.danger):not(.tab){background:linear-gradient(135deg,#6655dc,#7767e9);box-shadow:0 5px 13px rgba(99,82,214,.17)}
+button.secondary{background:#fff;color:#514a78;border:1px solid #e7e4f1}
+button.danger{background:#fff;color:#c44d69;border:1px solid #f0dce2}
+button:hover{filter:none;transform:translateY(-1px)}
+button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
+.notice{background:#f5f2ff;border:1px solid #e8e2ff;color:#615b7c;border-radius:13px;padding:14px}
+.news-col,.social-post,.blog-card{border-radius:16px}
+.news-col{background:#fbfaff;border-color:#eeebf6}
+.chat-log{border-radius:16px;background:#faf9fe}
+.pill{background:#ffffff16}
+#view-settings .card{max-width:900px}
+#view-settings .notice{line-height:1.65}
+#view-settings .row{gap:10px}
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:32px 18px;background:radial-gradient(ellipse at 18% 18%,#dcd6ff 0,transparent 36%),radial-gradient(ellipse at 90% 88%,#e8dcff 0,transparent 34%),linear-gradient(135deg,#f8f7ff,#eeecfa)}
+.auth-card{width:min(100%,470px);padding:38px;border:1px solid #fff;border-radius:25px;background:rgba(255,255,255,.94);box-shadow:0 24px 70px rgba(50,39,111,.14);backdrop-filter:blur(16px)}
+.auth-brand{display:inline-flex;padding:8px 12px;border-radius:9px;background:#f0edff;color:#5a49c7;font-size:.72rem;font-weight:850;letter-spacing:.16em}
+.auth-card h1{margin:22px 0 8px;color:#252044;font-size:2rem;letter-spacing:-.05em}
+.auth-card>p{color:#77758e;line-height:1.6}
+.auth-card label{display:block;margin:17px 0 7px;color:#494662;font-size:.84rem;font-weight:700}
+.auth-card input{width:100%;background:#fbfaff;min-height:47px}
+#ownerAuthForm button{width:100%;min-height:46px;margin-top:13px}
+#ownerAuthForm #ownerSignIn{margin-top:22px}
+.auth-card .auth-secondary{width:100%;min-height:44px;margin-top:9px;background:#fff;color:#514a78;border:1px solid #e7e4f1;box-shadow:none}
+.auth-divider{display:flex;align-items:center;gap:12px;margin:19px 0;color:#aaa5bd}
+.auth-divider:before,.auth-divider:after{content:"";height:1px;flex:1;background:#eeebf5}
+.auth-message{font-size:.86rem;min-height:22px;margin-top:12px;color:#b42318}
+.auth-note{text-align:center;line-height:1.55;color:#9290a3}
+@media(max-width:900px){body{padding:0 16px 32px}.workspace-shell{grid-template-columns:1fr;gap:16px}.tabs{position:relative;top:auto;display:flex;flex-direction:row;align-items:center;overflow-x:auto;white-space:nowrap;gap:6px;padding:9px;scrollbar-width:thin}.tab{flex:0 0 auto;min-height:40px;padding:9px 12px}.tab:before{display:none}.tab.active:after{display:none}.workspace-shell>section{width:100%}}
+@media(max-width:600px){body{padding:0 11px 24px}.app-header{margin:12px 0 14px;padding:23px 21px;border-radius:19px}.app-header .pill{display:none}.app-title{font-size:1.75rem}.app-sub{font-size:.87rem}.utility-bar{align-items:flex-start;flex-direction:column;padding-bottom:14px}.utility-actions{width:100%;flex-wrap:wrap}.utility-btn{flex:1;justify-content:center}.tabs{margin:0 -1px 15px;border-radius:14px}.tab{font-size:.82rem}.card{padding:17px;border-radius:16px}.page-heading h1{font-size:1.7rem}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:15px}.stat .num{font-size:1.7rem}.auth-card{padding:27px 22px;border-radius:21px}.auth-card h1{font-size:1.75rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
+
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

@@ -114,6 +114,15 @@ body:not(.authenticated) .container{display:none!important}
 body.authenticated .auth-screen{display:none!important}
 @media(max-width:520px){.auth-card{padding:23px}}
 
+
+
+/* Bilingual BTS RM-inspired login experience */
+.auth-screen{min-height:100vh;display:grid;place-items:center;padding:36px 22px;background:radial-gradient(ellipse at 15% 15%,rgba(133,88,210,.3),transparent 42%),linear-gradient(135deg,#100b24 0%,#21133e 52%,#100d25 100%)}
+.auth-layout{width:min(100%,1000px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);align-items:stretch;gap:0;border:1px solid rgba(210,190,255,.2);border-radius:28px;overflow:hidden;box-shadow:0 28px 90px rgba(0,0,0,.42)}
+.namjoon-panel{position:relative;isolation:isolate;overflow:hidden;padding:48px 44px 36px;color:#f7f1ff;background:radial-gradient(circle at 80% 12%,rgba(177,137,255,.32),transparent 30%),radial-gradient(circle at 10% 90%,rgba(108,70,173,.3),transparent 35%),linear-gradient(155deg,#302052,#1b1233 65%,#120d25);display:flex;flex-direction:column;justify-content:center;min-height:590px}
+.namjoon-panel:before,.namjoon-panel:after{content:"";position:absolute;z-index:-1;border:1px solid rgba(225,207,255,.13);border-radius:50%;width:330px;height:330px;right:-170px;top:-140px}
+.namjoon-panel:after{width:240px;height:240px;right:-120px;top:-95px;border-color:rgba(225,207,255,.1)}
+.namjoon-kicker{font-size:.67rem;letter-spacing:.22em;font-weight:750;color:#d7c1ff}.namjoon-star{color:#c5a2ff;margin:0 5px}.namjoon-monogram{font-family:Georgia,serif;font-size:clamp(5rem,10vw,8rem);line-height:1;font-weight:700;letter-spacing:-.1em;color:rgba(235,222,255,.14);margin:28px 0 2px}.namjoon-label{font-size:.7rem;letter-spacing:.24em;color:#d6c4f4;font-weight:700;margin-bottom:22px}.namjoon-quote-mark{font-family:Georgia,serif;font-size:4.2rem;line-height:.7;color:#c7a6ff}.namjoon-quote{font-family:Georgia,serif;font-size:clamp(1.2rem,2.1vw,1.65rem);line-height:1.48;font-weight:500;color:#fff;margin:8px 0 14px}.namjoon-korean{font-size:1rem;line-height:1.8;color:#d9c9f2;margin:0;font-weight:450;word-break:keep-all}.namjoon-quote-divider{height:1px;background:linear-gradient(90deg,rgba(220,198,255,.55),transparent);margin:28px 0 18px}.namjoon-quote-small{font-size:1.08rem;line-height:1.5;margin:0 0 8px}.namjoon-korean-small{font-size:.9rem}.namjoon-credit{font-size:.72rem;color:#b8a8d3;margin-top:28px}.namjoon-source{font-size:.78rem;color:#e0caff;text-decoration:none;margin-top:8px}.namjoon-source:hover{text-decoration:underline}.namjoon-stars{position:absolute;bottom:18px;right:28px;color:rgba(224,202,255,.6);letter-spacing:.25em}.auth-layout .auth-card{width:auto;max-width:none;min-height:590px;border:0;border-radius:0;padding:48px 38px;display:flex;flex-direction:column;justify-content:center;box-shadow:none}.auth-layout .auth-card h1{font-size:2rem}.auth-layout .auth-card .auth-note{margin-top:18px}@media(max-width:760px){.auth-screen{padding:18px 12px}.auth-layout{grid-template-columns:1fr;max-width:480px}.namjoon-panel{min-height:0;padding:30px 28px 28px}.namjoon-monogram{font-size:5rem;margin:18px 0 0}.namjoon-quote{font-size:1.22rem}.namjoon-quote-divider{margin:18px 0 14px}.namjoon-credit{margin-top:18px}.auth-layout .auth-card{min-height:0;padding:32px 26px;border-radius:0}}
 </style>
 <style>
 
@@ -212,7 +221,22 @@ button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
-  <section class="auth-card" aria-labelledby="authTitle">
+  <div class="auth-layout">
+    <aside class="namjoon-panel" aria-label="Bilingual RM quote">
+      <div class="namjoon-kicker"><span class="namjoon-star">✦</span> A LITTLE INSPIRATION <span class="namjoon-star">✦</span></div>
+      <div class="namjoon-monogram">RM</div>
+      <div class="namjoon-label">KIM NAMJOON · BTS</div>
+      <div class="namjoon-quote-mark">“</div>
+      <blockquote class="namjoon-quote">I have come to love myself for who I am, for who I was, and for who I hope to become.</blockquote>
+      <p class="namjoon-korean" lang="ko">있는 그대로의 나, 과거의 나, 그리고 내가 되고 싶은 나를 사랑하게 되었습니다.</p>
+      <div class="namjoon-quote-divider"></div>
+      <blockquote class="namjoon-quote namjoon-quote-small">No matter who you are, where you're from, just speak yourself.</blockquote>
+      <p class="namjoon-korean namjoon-korean-small" lang="ko">당신이 누구든, 어디에서 왔든, 자신을 있는 그대로 표현하세요.</p>
+      <div class="namjoon-credit">Inspired by RM's 2018 United Nations speech</div>
+      <a class="namjoon-source" href="https://www.youtube.com/watch?v=oTe4f-bBEKg" target="_blank" rel="noopener noreferrer">Watch the speech ↗</a>
+      <div class="namjoon-stars" aria-hidden="true">✧　✦　·　✧　·　✦</div>
+    </aside>
+    <section class="auth-card" aria-labelledby="authTitle">
     <div class="auth-brand">ISHIKA WORKHUB</div>
     <h1 id="authTitle">Welcome back</h1>
     <p>Your private workspace. Sign in or create an account to open your private workspace.</p>
@@ -229,7 +253,8 @@ button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
     <button id="forgotPassword" class="auth-secondary" type="button">Forgot password?</button>
     <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
     <p class="auth-note">Create an account or sign in. Your workspace is private to your account.</p>
-  </section>
+    </section>
+  </div>
 </div>
 <div class="container">
   <header class="app-header"><div class="hero-mini"><div><div class="brand-mark">WORKHUB ✦</div><div class="app-title">Your smart work command centre</div><div class="app-sub">Tasks, insights, conversations and content — all in one place</div></div><span class="pill" style="color:white;border-color:#ffffff80">PERSONAL WORKSPACE</span></div></header>

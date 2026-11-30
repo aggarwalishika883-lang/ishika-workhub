@@ -245,22 +245,107 @@ button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
 @media(max-width:760px){#authScreen.auth-screen{min-height:100svh!important;padding:14px!important;align-items:flex-start!important}#authScreen .auth-layout{width:min(100%,470px)!important;max-width:470px!important;grid-template-columns:minmax(0,1fr)!important;border-radius:20px!important}#authScreen .namjoon-panel{min-height:0!important;padding:26px 24px!important}#authScreen .namjoon-monogram{font-size:4.6rem!important;margin:12px 0 0!important}#authScreen .namjoon-quote{font-size:1.1rem!important}#authScreen .auth-layout .auth-card{min-height:0!important;padding:26px 23px!important}}
 @media(min-width:761px) and (max-height:700px){#authScreen.auth-screen{align-items:flex-start!important}#authScreen .namjoon-panel,#authScreen .auth-layout .auth-card{min-height:500px!important;padding-top:28px!important;padding-bottom:28px!important}}
 </style>
+<style id="bt21-inspiration-slider">
+#authScreen .namjoon-panel{gap:0}
+#authScreen .inspire-topline{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:12px 0 8px}
+#authScreen .inspire-pill{display:inline-flex;border:1px solid #ffffff35;border-radius:30px;padding:5px 10px;color:#e6d9ff;font-size:.62rem;letter-spacing:.12em;font-weight:800}
+#authScreen .inspire-counter{font-size:.68rem;color:#c9b9e8;font-variant-numeric:tabular-nums}
+#authScreen .inspire-stage{position:relative;min-height:315px}
+#authScreen .inspire-slide{display:none;animation:inspireFade .32s ease both}
+#authScreen .inspire-slide.is-active{display:block}
+#authScreen .inspire-avatar{width:76px;height:76px;border-radius:25px;display:grid;place-items:center;margin:13px 0 13px;font-family:Georgia,serif;font-size:2rem;font-weight:800;color:#fff;background:linear-gradient(145deg,#9d83d5,#514078);box-shadow:0 12px 28px #08041445}
+#authScreen .rm-avatar{font-size:2.1rem;letter-spacing:-.12em;background:linear-gradient(145deg,#b7a0ee,#55427f)}
+#authScreen .bts-avatar{border-radius:50%;background:linear-gradient(145deg,#e4c8ff,#7554a6);color:#30204d}
+#authScreen .bt21-avatar{border-radius:30px 30px 24px 24px;font-size:2.3rem}
+#authScreen .bt21-avatar.koya{background:linear-gradient(145deg,#a8c8ee,#536d9d)}
+#authScreen .bt21-avatar.rj{background:linear-gradient(145deg,#fff0d8,#d7a87c);color:#946b4d}
+#authScreen .bt21-avatar.shooky{background:linear-gradient(145deg,#d9a66c,#8e572f)}
+#authScreen .bt21-avatar.mang{background:linear-gradient(145deg,#c7a7e9,#73569d)}
+#authScreen .bt21-avatar.chimmy{background:linear-gradient(145deg,#ffe29a,#d49b48);color:#81561c}
+#authScreen .bt21-avatar.tata{background:linear-gradient(145deg,#f5a4b8,#bd526d)}
+#authScreen .bt21-avatar.cooky{background:linear-gradient(145deg,#e7a4bd,#a74f79)}
+#authScreen .inspire-slide .namjoon-label{margin-bottom:14px}
+#authScreen .inspire-slide .namjoon-quote{font-size:clamp(1.08rem,1.55vw,1.34rem);line-height:1.42;margin:6px 0 12px}
+#authScreen .inspire-slide .namjoon-korean{font-size:.9rem;line-height:1.65}
+#authScreen .inspire-slide .namjoon-credit{margin-top:17px;line-height:1.5}
+#authScreen .inspire-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+#authScreen .inspire-arrow{width:34px;height:34px;flex:0 0 34px;padding:0;border:1px solid #ffffff45;border-radius:50%;background:#ffffff12!important;color:#fff;font-size:1.5rem;line-height:1;box-shadow:none!important}
+#authScreen .inspire-arrow:hover{background:#ffffff25!important}
+#authScreen .inspire-dots{display:flex;justify-content:center;gap:7px;flex:1}
+#authScreen .inspire-dot{width:7px;height:7px;padding:0;border:0;border-radius:10px;background:#ffffff55;box-shadow:none!important;min-width:7px}
+#authScreen .inspire-dot.is-active{width:22px;background:#d7c2ff}
+#authScreen .inspire-hint{margin-top:8px;color:#b9a9d4;font-size:.65rem;text-align:center;letter-spacing:.06em}
+@keyframes inspireFade{from{opacity:.3;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){#authScreen .inspire-stage{min-height:0}#authScreen .inspire-avatar{width:58px;height:58px;margin:8px 0 10px;font-size:1.8rem}#authScreen .inspire-slide .namjoon-quote{font-size:1.08rem}#authScreen .inspire-slide .namjoon-korean{font-size:.86rem}#authScreen .inspire-controls{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){#authScreen .inspire-slide{animation:none}}
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
   <div class="auth-layout">
-    <aside class="namjoon-panel" aria-label="Bilingual RM quote">
+    <aside class="namjoon-panel" aria-label="BTS, RM and BT21 bilingual inspiration slider">
       <div class="namjoon-kicker"><span class="namjoon-star">✦</span> A LITTLE INSPIRATION <span class="namjoon-star">✦</span></div>
-      <div class="namjoon-monogram">RM</div>
-      <div class="namjoon-label">KIM NAMJOON · BTS</div>
-      <div class="namjoon-quote-mark">“</div>
-      <blockquote class="namjoon-quote">I have come to love myself for who I am, for who I was, and for who I hope to become.</blockquote>
-      <p class="namjoon-korean" lang="ko">있는 그대로의 나, 과거의 나, 그리고 내가 되고 싶은 나를 사랑하게 되었습니다.</p>
-      <div class="namjoon-quote-divider"></div>
-      <blockquote class="namjoon-quote namjoon-quote-small">No matter who you are, where you're from, just speak yourself.</blockquote>
-      <p class="namjoon-korean namjoon-korean-small" lang="ko">당신이 누구든, 어디에서 왔든, 자신을 있는 그대로 표현하세요.</p>
-      <div class="namjoon-credit">Inspired by RM's 2018 United Nations speech</div>
-      <a class="namjoon-source" href="https://www.youtube.com/watch?v=oTe4f-bBEKg" target="_blank" rel="noopener noreferrer">Watch the speech ↗</a>
+      <div class="inspire-topline"><span class="inspire-pill">BTS · RM · BT21</span><span class="inspire-counter" id="inspireCounter">01 / 09</span></div>
+      <div class="inspire-stage" id="inspireStage" aria-live="polite">
+        <article class="inspire-slide is-active" data-slide="0">
+          <div class="inspire-avatar rm-avatar">RM</div><div class="namjoon-label">KIM NAMJOON · BTS</div>
+          <div class="namjoon-quote-mark">“</div>
+          <blockquote class="namjoon-quote">No matter who you are, where you're from, just speak yourself.</blockquote>
+          <p class="namjoon-korean" lang="ko">당신이 누구든, 어디에서 왔든, 자신을 있는 그대로 표현하세요.</p>
+          <div class="namjoon-credit">RM · 2018 United Nations speech</div>
+          <a class="namjoon-source" href="https://www.youtube.com/watch?v=oTe4f-bBEKg" target="_blank" rel="noopener noreferrer">Watch the speech ↗</a>
+        </article>
+        <article class="inspire-slide" data-slide="1">
+          <div class="inspire-avatar bts-avatar">✦</div><div class="namjoon-label">BTS · A MESSAGE TO ARMY</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Keep growing at your own pace. Your story is still being written.</blockquote>
+          <p class="namjoon-korean" lang="ko">자신만의 속도로 계속 성장하세요. 당신의 이야기는 아직 쓰이고 있어요.</p>
+          <div class="namjoon-credit">Original BTS-inspired reminder · not a direct quote</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="2">
+          <div class="inspire-avatar bt21-avatar koya">☁</div><div class="namjoon-label">BT21 · KOYA</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Rest is part of the journey. Give your mind a gentle moment.</blockquote>
+          <p class="namjoon-korean" lang="ko">휴식도 여정의 일부예요. 마음에 잠깐의 여유를 선물하세요.</p>
+          <div class="namjoon-credit">A gentle reminder inspired by KOYA</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="3">
+          <div class="inspire-avatar bt21-avatar rj">♡</div><div class="namjoon-label">BT21 · RJ</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Kindness makes every place feel a little more like home.</blockquote>
+          <p class="namjoon-korean" lang="ko">친절함은 어디든 조금 더 따뜻한 집처럼 느끼게 해요.</p>
+          <div class="namjoon-credit">A warm reminder inspired by RJ</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="4">
+          <div class="inspire-avatar bt21-avatar shooky">✦</div><div class="namjoon-label">BT21 · SHOOKY</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Small steps count. Celebrate the little wins along the way.</blockquote>
+          <p class="namjoon-korean" lang="ko">작은 걸음도 소중해요. 가는 길의 작은 성취도 축하하세요.</p>
+          <div class="namjoon-credit">A playful reminder inspired by SHOOKY</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="5">
+          <div class="inspire-avatar bt21-avatar mang">♪</div><div class="namjoon-label">BT21 · MANG</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Be brave enough to try, even when the first step feels scary.</blockquote>
+          <p class="namjoon-korean" lang="ko">첫걸음이 두려워도 용기를 내어 도전해 보세요.</p>
+          <div class="namjoon-credit">A courage reminder inspired by MANG</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="6">
+          <div class="inspire-avatar bt21-avatar chimmy">☀</div><div class="namjoon-label">BT21 · CHIMMY</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Put your heart into what matters, and let your light show.</blockquote>
+          <p class="namjoon-korean" lang="ko">소중한 일에 마음을 다하고, 당신만의 빛을 보여 주세요.</p>
+          <div class="namjoon-credit">A cheerful reminder inspired by CHIMMY</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="7">
+          <div class="inspire-avatar bt21-avatar tata">♥</div><div class="namjoon-label">BT21 · TATA</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Stay curious. The world is full of wonderful things to discover.</blockquote>
+          <p class="namjoon-korean" lang="ko">호기심을 잃지 마세요. 세상에는 발견할 멋진 것들이 가득해요.</p>
+          <div class="namjoon-credit">A curious reminder inspired by TATA</div>
+        </article>
+        <article class="inspire-slide bt21-slide" data-slide="8">
+          <div class="inspire-avatar bt21-avatar cooky">♡</div><div class="namjoon-label">BT21 · COOKY</div>
+          <div class="namjoon-quote-mark">“</div><blockquote class="namjoon-quote">Believe in your strength. You are capable of more than you think.</blockquote>
+          <p class="namjoon-korean" lang="ko">자신의 힘을 믿으세요. 당신은 생각보다 더 많은 것을 해낼 수 있어요.</p>
+          <div class="namjoon-credit">A confidence reminder inspired by COOKY</div>
+        </article>
+      </div>
+      <div class="inspire-controls"><button type="button" class="inspire-arrow" id="inspirePrev" aria-label="Previous inspiration">‹</button><div class="inspire-dots" id="inspireDots" aria-label="Choose inspiration slide"></div><button type="button" class="inspire-arrow" id="inspireNext" aria-label="Next inspiration">›</button></div>
+      <div class="inspire-hint">Swipe or use the arrows to explore</div>
       <div class="namjoon-stars" aria-hidden="true">✧　✦　·　✧　·　✦</div>
     </aside>
     <section class="auth-card" aria-labelledby="authTitle">
@@ -1147,5 +1232,34 @@ renderSocial();
 })();
 </script>>
 
+<script id="bt21-inspiration-slider-script">
+(function(){
+  const stage=document.getElementById("inspireStage");
+  const dots=document.getElementById("inspireDots");
+  if(!stage||!dots)return;
+  const slides=[...stage.querySelectorAll(".inspire-slide")];
+  let active=0,timer=null;
+  dots.innerHTML=slides.map((_,i)=>'<button type="button" class="inspire-dot'+(i===0?' is-active':'')+'" aria-label="Show slide '+(i+1)+'" data-inspire-dot="'+i+'"></button>').join("");
+  const render=(next)=>{
+    active=(next+slides.length)%slides.length;
+    slides.forEach((s,i)=>s.classList.toggle("is-active",i===active));
+    dots.querySelectorAll(".inspire-dot").forEach((d,i)=>{d.classList.toggle("is-active",i===active);d.setAttribute("aria-current",i===active?"true":"false");});
+    const count=document.getElementById("inspireCounter");
+    if(count)count.textContent=String(active+1).padStart(2,"0")+" / "+String(slides.length).padStart(2,"0");
+  };
+  const stop=()=>{if(timer){clearInterval(timer);timer=null;}};
+  const start=()=>{stop();timer=setInterval(()=>render(active+1),6500);};
+  document.getElementById("inspirePrev").addEventListener("click",()=>{render(active-1);start();});
+  document.getElementById("inspireNext").addEventListener("click",()=>{render(active+1);start();});
+  dots.addEventListener("click",e=>{const b=e.target.closest("[data-inspire-dot]");if(b){render(Number(b.dataset.inspireDot));start();}});
+  const panel=document.querySelector("#authScreen .namjoon-panel");
+  panel.addEventListener("mouseenter",stop);panel.addEventListener("mouseleave",start);
+  panel.addEventListener("focusin",stop);panel.addEventListener("focusout",start);
+  let touchX=0;
+  panel.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].screenX;},{passive:true});
+  panel.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>45){render(active+(dx<0?1:-1));start();}},{passive:true});
+  render(0);start();
+})();
+</script>
 </body>
 </html>

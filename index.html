@@ -186,6 +186,29 @@ button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
 </style>
+<style>
+
+/* Premium presentation layer: illustrated sign-in and live dashboard charts */
+.auth-screen{grid-template-columns:minmax(300px,1fr) minmax(390px,510px);gap:clamp(35px,7vw,110px);padding:5vh clamp(24px,8vw,130px);background:radial-gradient(ellipse at 12% 12%,#dcd5ff 0,transparent 35%),linear-gradient(135deg,#f8f7ff 0%,#eeebfc 100%);overflow:hidden}
+.auth-screen:before{content:"Your space.\\A Your ideas.\\A Your next big thing.";white-space:pre-line;display:flex;align-items:center;justify-content:center;min-height:560px;padding:7%;border-radius:34px;color:#fff;font-size:clamp(2.4rem,5vw,5.4rem);font-weight:800;line-height:1.08;letter-spacing:-.065em;text-shadow:0 5px 24px #21164b55;background:radial-gradient(circle at 78% 24%,#ffffff35 0 2px,transparent 3px),radial-gradient(circle at 22% 70%,#ffffff35 0 3px,transparent 4px),linear-gradient(145deg,#211a49 0%,#40347e 54%,#7767e8 100%);box-shadow:0 30px 80px #34266c2b;position:relative}
+.auth-screen:after{content:"PLAN  •  CREATE  •  ACHIEVE";position:absolute;left:clamp(45px,12vw,180px);bottom:10%;color:#e0dcff;letter-spacing:.24em;font-size:.72rem;font-weight:800}
+.auth-card{position:relative;z-index:1;width:100%;max-width:510px;padding:clamp(28px,3.5vw,44px);border-radius:28px;box-shadow:0 28px 90px #34266c20}
+.auth-card h1{font-size:2.15rem}
+.dashboard-welcome{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:190px;overflow:hidden;padding:27px 32px;margin:0 0 18px;border-radius:22px;background:linear-gradient(110deg,#211b49 0%,#453a91 58%,#7869e8 100%);color:white;box-shadow:0 16px 40px #34266c20}
+.dashboard-welcome .eyebrow{color:#d1caff}.dashboard-welcome h1{margin:8px 0 5px;font-size:clamp(1.8rem,3vw,2.5rem);letter-spacing:-.055em}.dashboard-welcome p{margin:0;color:#e1ddff;font-size:.92rem}
+.welcome-art{position:absolute;right:6%;top:0;width:280px;height:100%;pointer-events:none}.art-orbit{position:absolute;border:1px solid #ffffff35;border-radius:50%;width:220px;height:220px;right:12px;top:-14px}.orbit-two{width:170px;height:170px;right:37px;top:11px;border-style:dashed}.art-glow{position:absolute;width:120px;height:120px;border-radius:50%;background:#b9aaff66;filter:blur(24px);right:60px;top:25px}.art-bars{position:absolute;right:70px;bottom:27px;height:92px;display:flex;align-items:end;gap:8px}.art-bars i{display:block;width:13px;border-radius:8px 8px 2px 2px;background:linear-gradient(#e2dcff,#a89af9);opacity:.9}.art-bars i:nth-child(1){height:30%}.art-bars i:nth-child(2){height:48%}.art-bars i:nth-child(3){height:38%}.art-bars i:nth-child(4){height:75%}.art-bars i:nth-child(5){height:58%}.art-bars i:nth-child(6){height:88%}.art-bars i:nth-child(7){height:100%}.art-spark{position:absolute;right:34px;top:28px;color:#fff;font-size:25px}
+.stats-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.stat{min-width:0}.stat-top{display:flex;align-items:center;gap:9px}.stat-icon{display:grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#f0edff;color:#6858d8;font-size:1rem;font-weight:800}.stat-caption{font-size:.79rem;color:#7e7b94;font-weight:700}.stat .num{margin-top:9px}.stat-foot{margin-top:2px;color:#9a97aa;font-size:.72rem}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.dashboard-grid .card{margin:0}.lower-grid{margin-top:16px}.card-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}.card-heading h2{margin:0 0 3px}.card-heading .muted{margin:0;font-size:.78rem}.chart-tag{padding:5px 9px;border-radius:30px;background:#f2efff;color:#6958d5;font-size:.62rem;font-weight:850;letter-spacing:.1em}
+.completion-layout{display:flex;align-items:center;justify-content:space-evenly;gap:20px;padding:5px 0 8px}.completion-ring{width:154px;height:154px;flex:0 0 154px;border-radius:50%;display:grid;place-items:center;background:var(--progress);position:relative}.completion-ring:before{content:"";position:absolute;inset:13px;background:#fff;border-radius:50%}.completion-ring>div{position:relative;display:flex;flex-direction:column;align-items:center}.completion-ring strong{font-size:2rem;letter-spacing:-.06em;color:#2e2851}.completion-ring span{font-size:.72rem;color:#858198}.completion-legend{display:grid;gap:13px;min-width:135px}.completion-legend>div{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:8px;font-size:.8rem;color:#77758d}.completion-legend b{color:#302b50}.legend-dot{width:9px;height:9px;border-radius:50%}.done-dot{background:#6958dc}.active-dot{background:#b5a9f5}.late-dot{background:#e58b9c}
+.priority-chart{height:175px;display:flex;align-items:end;justify-content:center;padding:0 20px}.priority-bars{display:flex;align-items:end;justify-content:space-around;gap:30px;width:100%;height:100%}.priority-bar-item{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:5px;min-width:48px}.priority-track{height:118px;width:32px;border-radius:10px;background:#f1eff8;display:flex;align-items:end;overflow:hidden}.priority-fill{width:100%;display:block;border-radius:8px 8px 2px 2px;min-height:3px}.high-fill{background:linear-gradient(#f39aaa,#dc627b)}.medium-fill{background:linear-gradient(#f6d18c,#dfa447)}.low-fill{background:linear-gradient(#9bdac4,#4aaf8b)}.priority-bar-item b{font-size:.9rem;color:#34304f}.priority-bar-item span{font-size:.72rem;color:#858198}
+.dashboard-grid .wsrow{margin:14px 0}.dashboard-grid .bar{height:9px;background:#f0eef7}.dashboard-grid .bar>div{border-radius:20px;background:linear-gradient(90deg,#7667e6,#b4a9fa)}
+@media(max-width:1050px){.stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.auth-screen{gap:35px;padding:4vh 5vw}.auth-screen:after{left:7%}}
+@media(max-width:760px){.auth-screen{grid-template-columns:1fr;gap:0;padding:24px 14px;align-content:center}.auth-screen:before{min-height:145px;padding:24px;font-size:2rem;border-radius:20px;justify-content:flex-start}.auth-screen:after{display:none}.auth-card{margin-top:14px;max-width:none;padding:25px 21px}.dashboard-welcome{min-height:155px;padding:22px}.welcome-art{right:-100px;opacity:.55}.dashboard-grid{grid-template-columns:1fr}.completion-layout{justify-content:space-around}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.completion-layout{gap:12px}.completion-ring{width:126px;height:126px;flex-basis:126px}.completion-legend{min-width:112px}.priority-bars{gap:16px}}
+@media(prefers-color-scheme:dark){.completion-ring:before{background:#fff}.completion-ring strong{color:#2e2851}}
+
+</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -592,22 +615,38 @@ function importPasted() {
 /* ---------- rendering ---------- */
 function renderDashboard() {
   const all = state.tasks, active = all.filter(t => !t.done);
+  const completed = all.length - active.length;
   const overdue = active.filter(isOverdue).length;
   const week = active.filter(t => t.due && t.due >= today() && t.due <= addDays(7)).length;
-  const stat = (label, val, cls = "") => `<div class="stat ${cls}"><div class="num">${val}</div><div class="lbl">${label}</div></div>`;
+  const pct = all.length ? Math.round(completed / all.length * 100) : 0;
+  const stat = (label, val, cls = "", icon = "✦") => `<div class="stat ${cls}"><div class="stat-top"><span class="stat-icon">${icon}</span><span class="stat-caption">${label}</span></div><div class="num">${val}</div><div class="stat-foot">${label === "Completed" ? "Keep up the momentum" : label === "Overdue" ? (overdue ? "Needs your attention" : "You're all caught up") : "Your personal workspace"}</div></div>`;
   const wsRows = state.workspaces.map(w => {
     const list = all.filter(t => t.ws === w.id), done = list.filter(t => t.done).length;
-    const pct = list.length ? Math.round(done / list.length * 100) : 0;
-    return `<div class="wsrow"><div class="wsline"><b>${esc(w.name)}</b><span class="muted">${done}/${list.length} done</span></div><div class="bar"><div style="width:${pct}%"></div></div></div>`;
+    const p = list.length ? Math.round(done / list.length * 100) : 0;
+    return `<div class="wsrow"><div class="wsline"><b>${esc(w.name)}</b><span class="muted">${done}/${list.length} completed</span></div><div class="bar"><div style="width:${p}%"></div></div></div>`;
   }).join("");
-  const pri = ["high", "medium", "low"].map(p => `<div class="prow"><span class="badge ${p}">${p}</span><span>${active.filter(t => t.priority === p).length} active</span></div>`).join("");
+  const high = active.filter(t => t.priority === "high").length;
+  const med = active.filter(t => t.priority === "medium").length;
+  const low = active.filter(t => t.priority === "low").length;
+  const totalActive = Math.max(1, active.length);
+  const ring = `conic-gradient(#6958dc 0 ${pct}%,#eeecf8 ${pct}% 100%)`;
   const upcoming = active.filter(t => t.due).sort((a, b) => a.due < b.due ? -1 : 1).slice(0, 5)
     .map(t => `<div class="prow"><span>${esc(t.title)}</span><span class="${isOverdue(t) ? "overdue" : "muted"}">${fmt(t.due)}</span></div>`).join("");
+  const greeting = new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening";
   $("#view-dashboard").innerHTML = `
-    <div class="stats-grid">${stat("Total", all.length)}${stat("Active", active.length)}${stat("Completed", all.length - active.length)}${stat("Overdue", overdue, overdue ? "warn" : "")}${stat("Due in 7 days", week)}</div>
-    <div class="card"><h2>Progress by workspace</h2>${wsRows}</div>
-    <div class="card"><h2>Active tasks by priority</h2>${pri}</div>
-    <div class="card"><h2>Upcoming due dates</h2>${upcoming || '<div class="muted">No upcoming due dates.</div>'}</div>`;
+    <div class="dashboard-welcome">
+      <div><div class="eyebrow">YOUR PERSONAL OVERVIEW</div><h1>${greeting}!</h1><p>Here’s what’s happening in your workspace today.</p></div>
+      <div class="welcome-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-glow"></div><div class="art-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="art-spark">✦</span></div>
+    </div>
+    <div class="stats-grid">${stat("Total tasks", all.length, "", "▤")}${stat("In progress", active.length, "", "◷")}${stat("Completed", completed, "", "✓")}${stat("Overdue", overdue, overdue ? "warn" : "", "!")}${stat("Due in 7 days", week, "", "⌁")}</div>
+    <div class="dashboard-grid">
+      <div class="card chart-card"><div class="card-heading"><div><h2>Task completion</h2><p class="muted">Your overall progress</p></div><span class="chart-tag">OVERVIEW</span></div><div class="completion-layout"><div class="completion-ring" style="--progress:${ring}"><div><strong>${pct}%</strong><span>completed</span></div></div><div class="completion-legend"><div><i class="legend-dot done-dot"></i><span>Completed</span><b>${completed}</b></div><div><i class="legend-dot active-dot"></i><span>In progress</span><b>${active.length}</b></div><div><i class="legend-dot late-dot"></i><span>Overdue</span><b>${overdue}</b></div></div></div></div>
+      <div class="card chart-card"><div class="card-heading"><div><h2>Priority breakdown</h2><p class="muted">Active tasks by priority</p></div><span class="chart-tag">LIVE DATA</span></div><div class="priority-chart"><div class="priority-bars"><div class="priority-bar-item"><div class="priority-track"><i class="priority-fill high-fill" style="height:${high / totalActive * 100}%"></i></div><b>${high}</b><span>High</span></div><div class="priority-bar-item"><div class="priority-track"><i class="priority-fill medium-fill" style="height:${med / totalActive * 100}%"></i></div><b>${med}</b><span>Medium</span></div><div class="priority-bar-item"><div class="priority-track"><i class="priority-fill low-fill" style="height:${low / totalActive * 100}%"></i></div><b>${low}</b><span>Low</span></div></div></div></div>
+    </div>
+    <div class="dashboard-grid lower-grid">
+      <div class="card"><div class="card-heading"><div><h2>Workspace progress</h2><p class="muted">A snapshot of each area</p></div></div>${wsRows || '<div class="empty">Create a workspace to see progress here.</div>'}</div>
+      <div class="card"><div class="card-heading"><div><h2>Upcoming deadlines</h2><p class="muted">What’s coming up next</p></div></div>${upcoming || '<div class="empty">No upcoming due dates. Enjoy the breathing room!</div>'}</div>
+    </div>`;
 }
 function taskRow(t) {
   const od = isOverdue(t);

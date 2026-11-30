@@ -408,7 +408,7 @@ const wsName = id => (state.workspaces.find(w => w.id === id) || {}).name || "Un
 function toIsoDate(s) { if (!s) return ""; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const d = new Date(s); if (isNaN(d)) return ""; return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
 
 /* ---------- storage ---------- */
-const docPath = () => "data/users/" + userId + "/workspace";
+const docPath = () => "users/" + userId + "/workspace/main";
 let dirty = false;
 function save() {
   dirty = true;
@@ -939,7 +939,7 @@ renderSocial();
   document.getElementById("ownerCreate").addEventListener("click", async () => {
     const email = emailInput.value.trim().toLowerCase();
     const password = passwordInput.value;
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return say("Enter a valid email address.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("Enter a valid email address.");
     if (password.length < 8) return say("Choose a password with at least 8 characters.");
     say("Creating your account…", false);
     try { await auth.createUserWithEmailAndPassword(email, password); say("Your private workspace is being prepared.", false); }

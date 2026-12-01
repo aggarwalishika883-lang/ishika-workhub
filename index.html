@@ -1076,7 +1076,7 @@ async function documentStore(mode,work){
   tx.onerror=()=>reject(tx.error||new Error("Document storage failed."));
  });
 }
-async function renderFiles(){
+async async function renderFiles(){
  const list=$("#documentList");if(!list)return;
  if(!userId){list.innerHTML="";return;}
  try{

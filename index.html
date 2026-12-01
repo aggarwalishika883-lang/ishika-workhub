@@ -1202,7 +1202,7 @@ function siDate(v){
 }
 function siRows(rows,source){
  if(!rows||rows.length<2)return 0;
- const norm=v=>String(v||"").trim().toLowerCase().replace(/[\\s_-]/g,"");
+ const norm=v=>String(v||"").trim().toLowerCase().replace(/[\s_-]/g,"");
  let headerIndex=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","task","name","exam","event","subject","summary","activity"].includes(v))&&h.some(v=>["date","duedate","deadline","examdate","eventdate","startdate","scheduledate"].includes(v));});
  if(headerIndex<0)return 0;
  const h=rows[headerIndex].map(norm),col=a=>h.findIndex(v=>a.includes(v));
@@ -1309,12 +1309,12 @@ function deleteCalendarEvent(e){const b=e.target.closest("[data-ev]");if(!b)retu
 $("#calList").addEventListener("click",deleteCalendarEvent); $("#calUpcoming").addEventListener("click",deleteCalendarEvent);
 function importScheduleRows(rows){
  if(!rows||rows.length<2)return {added:0,skipped:0};
- const norm=v=>String(v||"").trim().toLowerCase().replace(/[\\s_-]/g,"");
+ const norm=v=>String(v||"").trim().toLowerCase().replace(/[\s_-]/g,"");
  const hi=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","event","subject","exam","name","activity"].includes(v))&&h.some(v=>["date","eventdate","examdate","scheduledate","startdate"].includes(v));});
  if(hi<0)return {added:0,skipped:rows.length-1,missing:true};
  const heads=rows[hi].map(norm),col=names=>heads.findIndex(h=>names.includes(h)),ti=col(["title","event","subject","exam","name","activity"]),di=col(["date","eventdate","examdate","scheduledate","startdate"]),tm=col(["time","starttime","examtime"]),xi=col(["description","details","notes","venue","location"]);
  let added=0,skipped=0;rows.slice(hi+1).forEach((r,i)=>{const title=String(r[ti]||"").trim(),date=siDate(r[di]);if(!title||!date){skipped++;return;}
- let time="";const raw=tm>=0?r[tm]:"";if(typeof raw==="number"&&raw>=0&&raw<1){const m=Math.round(raw*1440);time=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}else{const m=String(raw||"").match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)?/i);if(m){let hh=+m[1];if(m[3]){if(hh===12)hh=0;if(m[3].toUpperCase()==="PM")hh+=12;}if(hh<24&&+m[2]<60)time=String(hh).padStart(2,"0")+":"+m[2];}}
+  let time="";const raw=tm>=0?r[tm]:"";if(typeof raw==="number"&&raw>=0&&raw<1){const m=Math.round(raw*1440);time=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}else{const m=String(raw||"").match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(m){let hh=+m[1];if(m[3]){if(hh===12)hh=0;if(m[3].toUpperCase()==="PM")hh+=12;}if(hh<24&&+m[2]<60)time=String(hh).padStart(2,"0")+":"+m[2];}}
  const dup=state.events.some(e=>(e.title||"").trim().toLowerCase()===title.toLowerCase()&&e.date===date);if(dup){skipped++;return;}
  state.events.push({id:Date.now()+i+Math.floor(Math.random()*10000),title:title.slice(0,200),date,time,description:xi>=0?String(r[xi]||"").trim().slice(0,500):""});added++;
  });if(added){save();render();}return {added,skipped};

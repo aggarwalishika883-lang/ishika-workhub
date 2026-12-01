@@ -200,7 +200,7 @@ button.secondary:hover{background:#f7f5ff;border-color:#d9d3f3}
 @media(max-width:600px){body{padding:0 11px 24px}.app-header{margin:12px 0 14px;padding:23px 21px;border-radius:19px}.app-header .pill{display:none}.app-title{font-size:1.75rem}.app-sub{font-size:.87rem}.utility-bar{align-items:flex-start;flex-direction:column;padding-bottom:14px}.utility-actions{width:100%;flex-wrap:wrap}.utility-btn{flex:1;justify-content:center}.tabs{margin:0 -1px 15px;border-radius:14px}.tab{font-size:.82rem}.card{padding:17px;border-radius:16px}.page-heading h1{font-size:1.7rem}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.stat{padding:15px}.stat .num{font-size:1.7rem}.auth-card{padding:27px 22px;border-radius:21px}.auth-card h1{font-size:1.75rem}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition:none!important;animation:none!important}}
 
-</style>
+.live-news-topics{display:flex;gap:8px;overflow-x:auto;padding:8px 0}.live-news-topics button{white-space:nowrap;flex:0 0 auto}.live-news-feed{display:grid}.live-news-item{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:22px;padding:20px 0;border-bottom:1px solid #e8e5ef}.live-news-source{font-size:.8rem;font-weight:750;color:#858198}.live-news-item h3{font-size:1.22rem;line-height:1.35;margin:9px 0;color:#292744}.live-news-item h3 a{color:inherit;text-decoration:none}.live-news-time{font-size:.8rem;color:#888;margin-top:15px}.live-news-image{width:100%;height:116px;object-fit:cover;border-radius:13px;background:#eeeaf7}.live-news-empty{padding:20px;background:#f8f7fc;color:#777;border-radius:12px}@media(max-width:600px){.live-news-item{grid-template-columns:minmax(0,1fr) 112px;gap:12px}.live-news-item h3{font-size:1rem}.live-news-image{height:86px}}</style>
 <style>
 
 /* Premium presentation layer: illustrated sign-in and live dashboard charts */
@@ -698,6 +698,7 @@ body[data-theme="dark"] .stat{background:#1a2033}
   </section>
   <section id="view-news" hidden>
     <div class="page-heading"><div><span class="eyebrow">NEWS & CURRENT AFFAIRS</span><h1>News Centre</h1><p class="section-intro">Choose a date, explore every category, and open current coverage from trusted news sources.</p></div></div>
+    <div class="card live-news-card"><div class="news-calendar-head"><div><span class="eyebrow">LATEST HEADLINES</span><h2 style="margin:5px 0 0">Live News Feed</h2><p class="muted">Recent headlines with publisher, time and article images</p></div><button type="button" class="secondary" id="refreshLiveNews">↻ Refresh</button></div><div class="live-news-topics" id="liveNewsTopics"></div><div id="liveNewsStatus" class="muted" role="status">Loading latest headlines…</div><div id="liveNewsFeed" class="live-news-feed"></div><p class="muted" style="font-size:.75rem">Headlines provided by Google News RSS through a public feed converter.</p></div>
     <div class="card">
       <div class="news-calendar-head"><div><span class="eyebrow">NEWS CALENDAR</span><h2 id="newsMonthLabel" style="margin:5px 0 0">Month</h2></div><div class="row"><button type="button" class="secondary" id="newsPrevMonth" aria-label="Previous month">‹</button><button type="button" class="secondary" id="newsToday">Today</button><button type="button" class="secondary" id="newsNextMonth" aria-label="Next month">›</button></div></div>
       <div class="news-calendar" id="newsCalendar" aria-label="News calendar"></div>
@@ -1146,6 +1147,10 @@ function renderWorkspaces() {
 }
 const NEWS_CATS = ["India", "World", "Politics", "Business", "Economy", "Technology", "Artificial Intelligence", "Science", "Education", "Health", "Environment", "Social Impact", "NGO & Charity", "Fundraising", "Sports", "Entertainment", "Korean News", "K-pop", "Music"];
 let newsCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let liveNewsCategory="India";
+const LIVE_NEWS_CATEGORIES=["India","World","Technology","Business","Education","Entertainment","Science","Health","Sports"];
+function renderLiveNewsTopics(){const el=$("#liveNewsTopics");if(el)el.innerHTML=LIVE_NEWS_CATEGORIES.map(cat=>"<button type=\"button\" class=\""+(liveNewsCategory===cat?"":"secondary")+"\" data-live-topic=\""+esc(cat)+"\">"+esc(cat)+"</button>").join("");}
+async function loadLiveNews(){const status=$("#liveNewsStatus"),feed=$("#liveNewsFeed");if(!status||!feed)return;renderLiveNewsTopics();status.textContent="Fetching latest "+liveNewsCategory+" headlines…";feed.innerHTML="";const rss="https://news.google.com/rss/search?q="+encodeURIComponent(liveNewsCategory)+"&hl=en-IN&gl=IN&ceid=IN:en";const endpoint="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss);try{const response=await fetch(endpoint,{cache:"no-store"});if(!response.ok)throw new Error("Feed unavailable");const data=await response.json();if(data.status!=="ok"||!Array.isArray(data.items))throw new Error("No headlines");const items=data.items.slice(0,12);if(!items.length)throw new Error("No headlines");feed.innerHTML=items.map(item=>{const title=esc(item.title||"Untitled"),link=(item.link||"").startsWith("http")?esc(item.link):"#",source=esc(item.author||"Google News"),img=item.thumbnail||((item.enclosure||{}).link)||"",image=img.startsWith("http")?esc(img):"",date=item.pubDate?new Date(item.pubDate):null,minutes=date&&!isNaN(date)?Math.max(1,Math.floor((Date.now()-date.getTime())/60000)):0,ago=!minutes?"Recently":minutes<60?minutes+" minutes ago":minutes<1440?Math.floor(minutes/60)+" hours ago":date.toLocaleDateString();return "<article class=\"live-news-item\"><div><div class=\"live-news-source\">"+source+"</div><h3><a href=\""+link+"\" target=\"_blank\" rel=\"noopener noreferrer\">"+title+"</a></h3><div class=\"live-news-time\">"+esc(ago)+"</div></div>"+(image?"<img class=\"live-news-image\" src=\""+image+"\" alt=\"\" loading=\"lazy\">":"<div class=\"live-news-image\"></div>")+"</article>";}).join("");status.textContent="Showing "+items.length+" recent headlines · "+liveNewsCategory;}catch(error){status.textContent="Live headlines could not load right now.";feed.innerHTML="<div class=\"live-news-empty\">The feed service is temporarily unavailable. Try Refresh or browse categories below.</div>";}}
 function renderNewsCalendar() {
   const year = newsCalendarMonth.getFullYear(), month = newsCalendarMonth.getMonth();
   $("#newsMonthLabel").textContent = newsCalendarMonth.toLocaleDateString(undefined,{month:"long",year:"numeric"});
@@ -1643,6 +1648,8 @@ $("#newsBulkBtn").addEventListener("click", () => {
   if (added) $("#newsBulk").value = "";
   save(); render();
 });
+$("#refreshLiveNews").addEventListener("click",loadLiveNews);
+$("#liveNewsTopics").addEventListener("click",e=>{const b=e.target.closest("[data-live-topic]");if(b){liveNewsCategory=b.dataset.liveTopic;loadLiveNews();}});
 $("#newsDateFilter").addEventListener("change", renderNews);
 $("#newsDateClear").addEventListener("click", () => { $("#newsDateFilter").value = ""; renderNews(); });
 $("#newsPrevMonth").addEventListener("click",()=>{newsCalendarMonth=new Date(newsCalendarMonth.getFullYear(),newsCalendarMonth.getMonth()-1,1);renderNewsCalendar();});

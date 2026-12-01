@@ -7,6 +7,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -524,6 +526,7 @@ body[data-theme="dark"] .stat{background:#1a2033}
     <button class="tab" data-tab="chatbot">Chatbot</button>
     <button class="tab" data-tab="messages">Messages</button>
     <button class="tab" data-tab="files">My Files</button>
+    <button class="tab" data-tab="import">Smart Import</button>
     <button class="tab" data-tab="workspaces">Workspaces</button>
     <button class="tab" data-tab="news">News</button>
     <button class="tab" data-tab="blogs">My Blogs</button>
@@ -673,6 +676,12 @@ body[data-theme="dark"] .stat{background:#1a2033}
     <div class="card"><h2>Write a message</h2><div class="grid-add" style="grid-template-columns:1fr 1fr"><input id="messageFrom" maxlength="100" placeholder="From / sender (optional)"><input id="messageSubject" maxlength="160" placeholder="Subject"><textarea id="messageBody" rows="3" placeholder="Write your message or reminder..." style="grid-column:1/-1"></textarea></div><div class="row" style="margin-top:10px"><button type="button" id="messageAddBtn">Save message</button><span class="muted" id="messageStatus" aria-live="polite"></span></div></div>
     <div class="card"><div class="card-heading"><div><h2>My inbox</h2><p class="muted">Messages saved in this account private workspace.</p></div><span class="pill" id="messageCount">0 messages</span></div><div id="messageList" class="stack"></div><div class="empty" id="messageEmpty">Your inbox is empty. Add a note or reminder above.</div></div>
     <div class="notice">This is an internal WorkHub inbox. It does not automatically import Gmail, SMS or WhatsApp conversations.</div>
+  </section>
+  <section id="view-import" hidden>
+    <div class="page-heading"><div><span class="eyebrow">ONE PLACE FOR YOUR INFORMATION</span><h1>Smart Import Centre</h1><p class="section-intro">Bring information from documents and exported app data into the right WorkHub sections. Review every suggested change before saving.</p></div></div>
+    <div class="card"><h2>1. Add your sources</h2><p class="muted">PDF, images, Word, PowerPoint, Excel, CSV, text, JSON, HTML, email (.eml) and calendar (.ics). You can also paste copied content. Up to 15 files, 20 MB each.</p><input type="file" id="smartImportFiles" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.json,.html,.htm,.eml,.ics"><textarea id="smartImportPaste" rows="4" placeholder="Or paste information copied from an email, website, document or app export…"></textarea><div class="row" style="margin-top:10px"><button type="button" id="smartImportAnalyze">Read sources & prepare updates</button><span id="smartImportStatus" class="muted" aria-live="polite">Nothing is added until you review and apply it.</span></div></div>
+    <div class="card"><h2>2. Review proposed updates</h2><p class="muted">Potential duplicates are flagged and left unchecked. Existing records are never overwritten by this importer.</p><div id="smartImportPreview" class="stack"><div class="empty">Add files or paste content to see suggested tasks, calendar events and inbox notes.</div></div><div class="row" style="margin-top:12px"><button type="button" id="smartImportApply" disabled>Apply selected updates</button><button type="button" class="secondary" id="smartImportClear">Clear review</button></div></div>
+    <div class="card"><h2>3. Connected apps</h2><div class="stack"><div class="social-post"><strong>Gmail</strong><p class="muted">Import email files (.eml) or paste email content. Direct mailbox sync needs a secure Gmail OAuth connection.</p></div><div class="social-post"><strong>Google Calendar</strong><p class="muted">Import calendar exports (.ics). Direct two-way sync needs a secure Google Calendar OAuth connection.</p></div><div class="social-post"><strong>Google Drive</strong><p class="muted">Download a Drive file and add it above. Direct Drive connector access is currently restricted by the connected-app administrator.</p></div></div><p class="muted" style="margin-top:10px">This website does not yet have its own Gmail, Drive or Calendar OAuth backend. It supports exported files without asking for app passwords. No external account is silently accessed.</p></div>
   </section>
   <section id="view-files" hidden>
     <div class="page-heading"><div><span class="eyebrow">YOUR DOCUMENT LIBRARY</span><h1>My Files</h1><p class="section-intro">Upload and organise your PDFs, Word documents, PowerPoint presentations, CSVs and Excel sheets.</p></div></div>
@@ -1165,6 +1174,62 @@ $("#adminUsers").addEventListener("click",e=>{
   }
 });
 
+
+/* Smart Import Centre — local parsing, duplicate checks, explicit apply */
+let smartImportProposals=[];
+function siDup(p){
+ if(p.type==="task")return state.tasks.some(x=>(x.title||"").trim().toLowerCase()===p.title.trim().toLowerCase()&&(x.due||"")===(p.due||""));
+ if(p.type==="event")return state.events.some(x=>(x.title||"").trim().toLowerCase()===p.title.trim().toLowerCase()&&(x.date||"")===(p.date||""));
+ return (state.messages||[]).some(x=>(x.subject||"").trim().toLowerCase()===(p.subject||"").trim().toLowerCase()&&(x.body||"").trim().toLowerCase()===(p.body||"").trim().toLowerCase());
+}
+function siAdd(p,source){p.source=source;p.duplicate=siDup(p);p.selected=!p.duplicate;smartImportProposals.push(p);}
+function siRender(){
+ const box=$("#smartImportPreview");if(!box)return;
+ if(!smartImportProposals.length){box.innerHTML='<div class="empty">No proposed updates yet. Add files or paste content.</div>';$("#smartImportApply").disabled=true;return;}
+ box.innerHTML=smartImportProposals.map((p,i)=>'<label class="social-post" style="display:flex;gap:10px;align-items:flex-start;padding:12px"><input type="checkbox" data-si="'+i+'" '+(p.selected?"checked":"")+(p.duplicate?" disabled":"")+' style="margin-top:4px"><span style="flex:1;min-width:0"><strong>'+esc(p.title||p.subject||"Inbox note")+'</strong> <span class="pill">'+esc(p.type)+'</span><div class="meta"><span>'+esc(p.source||"Pasted content")+'</span>'+(p.date?'<span>'+esc(p.date)+'</span>':"")+(p.due?'<span>Due '+esc(p.due)+'</span>':"")+'</div>'+(p.body?'<p class="muted" style="white-space:pre-wrap;margin:6px 0">'+esc(p.body.slice(0,450))+'</p>':"")+(p.duplicate?'<span class="muted">Possible duplicate — skipped by default</span>':"")+'</span></label>').join("");
+ $("#smartImportApply").disabled=!smartImportProposals.some(p=>p.selected&&!p.duplicate);
+}
+function siDate(v){
+ const x=String(v||"").trim();let m=x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
+ m=x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;let d=a>12?a:b,mo=a>12?b:a;if(mo>12)return "";return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
+ const d=new Date(x);return isNaN(d)?"":toIsoDate(d);
+}
+function siRows(rows,source){
+ if(!rows||!rows.length)return 0;
+ const h=rows[0].map(v=>String(v||"").trim().toLowerCase().replace(/[\s_-]/g,"")),col=a=>h.findIndex(v=>a.includes(v));
+ const ti=col(["title","task","name","exam","event","subject","summary"]),di=col(["date","duedate","deadline","examdate","eventdate","startdate"]),tm=col(["time","starttime","examtime"]),pr=col(["priority"]),de=col(["description","details","notes","body"]);
+ if(ti<0)return 0;let n=0;
+ rows.slice(1).forEach(row=>{const title=String(row[ti]||"").trim();if(!title)return;const date=di>=0?siDate(row[di]):"",time=tm>=0?String(row[tm]||"").trim().slice(0,5):"",desc=de>=0?String(row[de]||"").trim():"";if(date&&/exam|meeting|appointment|event|class|interview|webinar/i.test(title))siAdd({type:"event",title:title.slice(0,200),date,time,description:desc.slice(0,500)},source);else{const p=pr>=0?String(row[pr]||"").toLowerCase():"medium";siAdd({type:"task",title:title.slice(0,200),due:date,priority:["low","medium","high"].includes(p)?p:"medium"},source);}n++;});return n;
+}
+function siIcs(text,source){
+ const blocks=text.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g)||[];let n=0;
+ blocks.forEach(b=>{const field=name=>{const m=b.match(new RegExp("^"+name+"(?:;[^:]*)?:(.*)$","mi"));return m?m[1].replace(/\\n/g,"\n").replace(/\\\\,/g,",").trim():"";};const raw=field("DTSTART"),m=raw.match(/^(\d{4})(\d{2})(\d{2})/),title=field("SUMMARY");if(!m||!title)return;const time=raw.length>=15?raw.slice(9,11)+":"+raw.slice(11,13):"";siAdd({type:"event",title:title.slice(0,200),date:m[1]+"-"+m[2]+"-"+m[3],time,description:field("DESCRIPTION").slice(0,500)},source);n++;});return n;
+}
+async function siExtract(file,status){
+ const ext=(file.name.split(".").pop()||"").toLowerCase(),buf=await file.arrayBuffer();let text="";
+ if(["csv","xlsx","xls"].includes(ext)){const wb=XLSX.read(buf,{type:"array",cellDates:true}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:""}),n=siRows(rows,file.name);if(n)return n;text=XLSX.utils.sheet_to_csv(sheet);}
+ else if(ext==="ics")return siIcs(new TextDecoder().decode(buf),file.name);
+ else if(ext==="eml"){const raw=new TextDecoder().decode(buf),subject=(raw.match(/^Subject:\s*(.+)$/mi)||[])[1]||file.name,from=(raw.match(/^From:\s*(.+)$/mi)||[])[1]||"Imported email",body=raw.split(/\r?\n\r?\n/).slice(1).join("\n\n").replace(/<[^>]*>/g," ").slice(0,3500);siAdd({type:"message",subject:subject.slice(0,160),body,from},file.name);return 1;}
+ else if(ext==="pdf"){const pdf=await pdfjsLib.getDocument({data:buf}).promise;for(let i=1;i<=Math.min(pdf.numPages,8);i++){status.textContent="Reading "+file.name+" · page "+i;const pg=await pdf.getPage(i),c=await pg.getTextContent();text+=c.items.map(x=>x.str).join(" ")+"\n";}if(text.replace(/\s/g,"").length<40&&window.Tesseract){const w=await Tesseract.createWorker("eng");try{for(let i=1;i<=Math.min(pdf.numPages,3);i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1.5}),cv=document.createElement("canvas");cv.width=v.width;cv.height=v.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:v}).promise;text+=(await w.recognize(cv)).data.text+"\n";}}finally{await w.terminate();}}}
+ else if(["png","jpg","jpeg","webp"].includes(ext)){const w=await Tesseract.createWorker("eng");try{text=(await w.recognize(file)).data.text;}finally{await w.terminate();}}
+ else if(ext==="docx"&&window.mammoth){text=(await mammoth.extractRawText({arrayBuffer:buf})).value;}
+ else if(ext==="pptx"&&window.JSZip){const zip=await JSZip.loadAsync(buf),names=Object.keys(zip.files).filter(k=>/^ppt\/slides\/slide\d+\.xml$/.test(k)).sort();for(const k of names){const xml=await zip.file(k).async("text");text+=Array.from(xml.matchAll(/<a:t>([\s\S]*?)<\/a:t>/g),m=>m[1]).join(" ")+"\n";}}
+ else text=new TextDecoder().decode(buf);
+ const lines=text.replace(/\r/g,"\n").split("\n").map(x=>x.trim()).filter(Boolean),tasks=lines.filter(x=>/^(?:[-*•]\s*)?(?:todo|task|action item|to do|follow up|follow-up)\s*[:\-]/i.test(x)||/^(?:[-*•]\s*)?\[\s?\]\s+/.test(x));let n=0;
+ tasks.forEach(line=>{const title=line.replace(/^(?:[-*•]\s*)?(?:todo|task|action item|to do|follow up|follow-up)\s*[:\-]\s*/i,"").replace(/^(?:[-*•]\s*)?\[\s?\]\s+/,"").trim();if(title){siAdd({type:"task",title:title.slice(0,200),due:"",priority:"medium"},file.name);n++;}});
+ lines.filter(x=>/(exam|meeting|appointment|webinar|interview|deadline|event)\b/i.test(x)&&/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/.test(x)).forEach(line=>{const m=line.match(/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/),date=siDate(m&&m[0]);if(date){siAdd({type:"event",title:line.replace(m[0],"").replace(/[:,-]/g," ").trim().slice(0,200)||"Imported event",date,time:"",description:"Extracted from "+file.name},file.name);n++;}});
+ if(!n&&text.trim()){siAdd({type:"message",subject:"Imported notes: "+file.name,body:text.trim().slice(0,3500),from:"Smart Import"},file.name);n++;}return n;
+}
+$("#smartImportFiles").addEventListener("change",()=>{$("#smartImportStatus").textContent=($("#smartImportFiles").files||[]).length+" file(s) selected.";});
+$("#smartImportAnalyze").addEventListener("click",async()=>{
+ const files=Array.from($("#smartImportFiles").files||[]),paste=$("#smartImportPaste").value.trim(),status=$("#smartImportStatus");if(!files.length&&!paste){status.textContent="Choose files or paste content first.";return;}if(files.length>15){status.textContent="Select no more than 15 files.";return;}
+ smartImportProposals=[];let total=0;status.textContent="Reading your sources…";
+ try{for(const f of files){if(f.size>20*1024*1024){status.textContent="Skipped "+f.name+" (over 20 MB).";continue;}total+=await siExtract(f,status);}if(paste){const n=siRows(parseCsv(paste),"Pasted content");if(n)total+=n;else{const fake=new File([paste],"Pasted content.txt");total+=await siExtract(fake,status);}}siRender();status.textContent="Prepared "+total+" proposed update(s). Review the selections below.";}catch(e){siRender();status.textContent="Import stopped: "+(e.message||"Could not read a source.");}
+});
+$("#smartImportPreview").addEventListener("change",e=>{const c=e.target.closest("[data-si]");if(!c)return;const p=smartImportProposals[Number(c.dataset.si)];if(p)p.selected=c.checked;siRender();});
+$("#smartImportApply").addEventListener("click",()=>{let added=0,skipped=0;smartImportProposals.forEach(p=>{if(!p.selected)return;if(siDup(p)){skipped++;return;}if(p.type==="task")addTask(p.title,p.priority||"medium",p.due||"");else if(p.type==="event")state.events.push({id:Date.now()+Math.floor(Math.random()*100000),title:p.title,date:p.date,time:p.time||"",description:p.description||"Imported from "+p.source});else{state.messages=state.messages||[];state.messages.push({id:Date.now()+Math.floor(Math.random()*100000),from:p.from||"Smart Import",subject:p.subject||"Imported note",body:p.body||"",date:today(),read:false});}added++;});save();render();$("#smartImportStatus").textContent="Saved "+added+" update(s) to your private workspace"+(skipped?", skipped "+skipped+" duplicate(s)":"")+". ";smartImportProposals=[];$("#smartImportFiles").value="";$("#smartImportPaste").value="";siRender();});
+$("#smartImportClear").addEventListener("click",()=>{smartImportProposals=[];$("#smartImportFiles").value="";$("#smartImportPaste").value="";$("#smartImportStatus").textContent="Review cleared.";siRender();});
+
 function render() {
   renderDashboard();
   renderMessages();
@@ -1391,7 +1456,7 @@ function askAI(instruction) {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   if (!workHubIsOwner && (btn.dataset.tab === "admin" || MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab))) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
-  ["dashboard", "chatbot", "messages", "files", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
+  ["dashboard", "chatbot", "messages", "files", "import", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
   document.body.dataset.view = btn.dataset.tab;
   render();
 }));

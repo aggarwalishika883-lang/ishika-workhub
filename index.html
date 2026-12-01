@@ -1336,7 +1336,8 @@ function renderCalendar() {
   monthLabel.textContent=scheduleCursor.toLocaleDateString(undefined,{month:"long",year:"numeric"});
   const offset=(new Date(year,month,1).getDay()+6)%7, days=new Date(year,month+1,0).getDate();
   let cells=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="news-day-name">${d}</div>`).join("");
-  const wsEvents=state.events.filter(e=>e.ws===state.activeWs),wsTasks=state.tasks.filter(t=>t.ws===state.activeWs);\n  const eventDates=new Set(wsEvents.map(e=>e.date)), taskDates=new Set(wsTasks.filter(t=>t.due&&!t.done).map(t=>t.due));
+  const wsEvents=state.events.filter(e=>e.ws===state.activeWs),wsTasks=state.tasks.filter(t=>t.ws===state.activeWs);
+  const eventDates=new Set(wsEvents.map(e=>e.date)), taskDates=new Set(wsTasks.filter(t=>t.due&&!t.done).map(t=>t.due));
   for(let i=0;i<42;i++){const day=i-offset+1;if(day<1||day>days){cells+='<div aria-hidden="true"></div>';continue;}
     const date=`${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`, ev=eventDates.has(date), task=taskDates.has(date);
     cells+=`<button type="button" class="news-day ${date===scheduleSelected?"selected":""} ${ev||task?"has-news":""}" data-schedule-date="${date}" aria-pressed="${date===scheduleSelected}">${day}${ev||task?`<small style="display:block;font-size:9px;line-height:1.2">${ev?"●":""}${task?"◆":""}</small>`:""}</button>`;
@@ -1467,7 +1468,7 @@ async function openAdmitCard(fileId){
 
 $("#scheduleImportBtn").addEventListener("click",()=>$("#scheduleImportFile").click());
 $("#scheduleImportFile").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:"array",cellDates:true});let result={added:0,skipped:0};for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:""});const part=importScheduleRows(rows);result.added+=part.added;result.skipped+=part.skipped;}$("#scheduleImportMsg").textContent=`Imported ${result.added} event(s) from ${wb.SheetNames.length} sheet(s)${result.skipped?`; skipped ${result.skipped} blank, invalid or duplicate row(s)`:""}.`;}catch(err){$("#scheduleImportMsg").textContent="Could not read this file. Please use CSV or Excel."; }e.target.value="";});
-$("#schedulePasteBtn").addEventListener("click",()=>{const raw=$("#schedulePaste").value.trim();if(!raw){$("#scheduleImportMsg").textContent="Paste your date sheet rows first.";return;}const rows=raw.split(/\\r?\\n/).map(line=>line.split(/\\t|,/));const result=importScheduleRows(rows);$("#scheduleImportMsg").textContent=result.missing?"Please include Title and Date columns.":`Imported ${result.added} event(s)${result.skipped?`; skipped ${result.skipped} invalid row(s)`:""}.`;if(result.added)$("#schedulePaste").value="";});
+$("#schedulePasteBtn").addEventListener("click",()=>{const raw=$("#schedulePaste").value.trim();if(!raw){$("#scheduleImportMsg").textContent="Paste your date sheet rows first.";return;}const rows=raw.split(/\r?\n/).map(line=>line.split(/\\t|,/));const result=importScheduleRows(rows);$("#scheduleImportMsg").textContent=result.missing?"Please include Title and Date columns.":`Imported ${result.added} event(s)${result.skipped?`; skipped ${result.skipped} invalid row(s)`:""}.`;if(result.added)$("#schedulePaste").value="";});
 
 function renderReports() {
   const t = state.tasks.filter(x=>x.ws===state.activeWs), open = t.filter(x => !x.done), done = t.length - open.length;

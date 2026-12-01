@@ -1643,7 +1643,17 @@ $("#aiQuestion").addEventListener("keydown", e => { if (e.key === "Enter") askAI
 
 // Chatbot: uses workspace-aware local answers and the AI runtime if available.
 function addChatBubble(message, who) { const el=document.createElement('div'); el.className='bubble '+who; el.textContent=message; $('#chatLog').appendChild(el); $('#chatLog').scrollTop=$('#chatLog').scrollHeight; }
-async function sendChat(message) { const q=(message||'').trim(); if(!q) return; addChatBubble(q,'user'); $('#chatInput').value=''; const open=state.tasks.filter(t=>!t.done), overdue=open.filter(t=>t.due&&t.due<today()); const context=`User message: ${q}\nWorkspace tasks: ${scopedTasks.map(t=>`${t.title} [${t.done?'done':'open'}, ${t.priority}, due ${t.due||'not set'}]`).join('; ')||'none'}\nNews items: ${state.news.length}; events: ${state.events.length}; social drafts: ${state.socialPosts.length}. Reply helpfully and concisely.`; const temp=document.createElement('div'); temp.className='bubble bot'; temp.textContent='Thinking…'; $('#chatLog').appendChild(temp); if(sampleFn){try{const r=await sampleFn(context,{onText:({text})=>temp.textContent=text,modelTier:'default'});if(r&&r.text)temp.textContent=r.text;}catch(e){temp.textContent=localInsight(q);}}else{temp.textContent=localInsight(q);}}
+async function sendChat(message) {
+ const q=(message||'').trim();if(!q)return;
+ addChatBubble(q,'user');$('#chatInput').value='';
+ const workspaceTasks=state.tasks.filter(t=>t.ws===state.activeWs);
+ const workspaceEvents=state.events.filter(e=>e.ws===state.activeWs);
+ const open=workspaceTasks.filter(t=>!t.done),overdue=open.filter(t=>t.due&&t.due<today());
+ const context=`User message: ${q}\nCurrent workspace: ${wsName(state.activeWs)}\nWorkspace tasks: ${workspaceTasks.map(t=>`${t.title} [${t.done?'done':'open'}, ${t.priority}, due ${t.due||'not set'}]`).join('; ')||'none'}\nOpen tasks: ${open.length}; overdue tasks: ${overdue.length}; events: ${workspaceEvents.length}. Reply helpfully and concisely using only this workspace context.`;
+ const temp=document.createElement('div');temp.className='bubble bot';temp.textContent='Thinking…';$('#chatLog').appendChild(temp);
+ if(sampleFn){try{const result=await sampleFn(context,{onText:({text})=>temp.textContent=text,modelTier:'default'});if(result&&result.text)temp.textContent=result.text;}catch(e){temp.textContent=localInsight(q);}}
+ else temp.textContent=localInsight(q);
+}
 $('#chatSend').addEventListener('click',()=>sendChat($('#chatInput').value)); $('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat($('#chatInput').value)}); document.querySelectorAll('[data-chat]').forEach(b=>b.addEventListener('click',()=>sendChat(b.dataset.chat)));
 // Social media planner
 function renderSocial(){const f=$('#socialFilter').value;const posts=(state.socialPosts||[]).filter(p=>f==='All'||p.status===f).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));$('#socialList').innerHTML=posts.map(p=>`<article class="social-post"><div class="row"><strong style="flex:1">${esc(p.title||'Untitled post')}</strong><span class="pill">${esc(p.status)}</span></div><div class="meta"><span>${esc(p.platform)}</span><span>${p.date?fmt(p.date):'No date'}</span></div><p>${esc(p.text)}</p><div class="row"><button type="button" class="secondary" data-social-copy="${p.id}">Copy</button><button type="button" class="danger" data-social-delete="${p.id}">Delete</button></div></article>`).join('');$('#socialEmpty').hidden=posts.length>0;}

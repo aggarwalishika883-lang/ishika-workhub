@@ -856,13 +856,14 @@ function save() {
   try { localStorage.setItem("taskmgr_" + userId, JSON.stringify(localPayload)); }
   catch(e) { setSyncMessage("Browser storage is full. Download a backup before continuing.",true); }
   if(cloudSyncBlocked){setSyncMessage("Your latest changes are saved in this browser, but cloud sync is paused because another tab or device changed the data. Download a backup before reloading.",true);return;}
+  const saveUid=userId, saveDb=db;
   saveTimer = setTimeout(async () => {
-    if(!db)return;
+    if(!saveDb||!saveUid)return;
     const baseRevision=cloudRevision, payload=JSON.parse(JSON.stringify(state));
     let committedRevision=baseRevision;
     try {
-      await db.runTransaction(async tx=>{
-        const ref=db.doc(docPath()),snap=await tx.get(ref);
+      await saveDb.runTransaction(async tx=>{
+        const ref=saveDb.doc("users/"+saveUid+"/workspace/main"),snap=await tx.get(ref);
         const remote=snap.exists?snap.data():null;
         const remoteRevision=Number(remote&&remote._sync&&remote._sync.revision||0);
         if(remoteRevision!==baseRevision)throw new Error("WORKHUB_SYNC_CONFLICT");
@@ -870,10 +871,10 @@ function save() {
         payload._sync={revision:committedRevision,updatedAt:Date.now(),clientId:syncClientId};
         tx.set(ref,payload);
       });
-      cloudRevision=committedRevision;
-      setSyncMessage("All changes saved securely to your Firebase workspace.");
+      if(userId===saveUid){cloudRevision=committedRevision;setSyncMessage("All changes saved securely to your Firebase workspace.");}
     } catch(e) {
       console.error("WorkHub cloud sync needs attention:",e);
+      if(userId!==saveUid)return;
       if(e&&e.message==="WORKHUB_SYNC_CONFLICT"){
         cloudSyncBlocked=true;
         setSyncMessage("Sync paused to protect your data: this workspace changed in another tab or device. Your latest changes remain saved in this browser. Download a backup before reloading.",true);
@@ -1222,8 +1223,8 @@ $("#adminUsers").addEventListener("click",e=>{
 /* Smart Import Centre — local parsing, duplicate checks, explicit apply */
 let smartImportProposals=[];
 function siDup(p){
- if(p.type==="task")return state.tasks.some(x=>(x.title||"").trim().toLowerCase()===p.title.trim().toLowerCase()&&(x.due||"")===(p.due||""));
- if(p.type==="event")return state.events.some(x=>(x.title||"").trim().toLowerCase()===p.title.trim().toLowerCase()&&(x.date||"")===(p.date||""));
+ if(p.type==="task")return state.tasks.some(x=>x.ws===state.activeWs&&(x.title||"").trim().toLowerCase()===p.title.trim().toLowerCase()&&(x.due||"")===(p.due||""));
+ if(p.type==="event")return state.events.some(x=>x.ws===state.activeWs&&(x.title||"").trim().toLowerCase()===p.title.trim().toLowerCase()&&(x.date||"")===(p.date||""));
  return (state.messages||[]).some(x=>(x.subject||"").trim().toLowerCase()===(p.subject||"").trim().toLowerCase()&&(x.body||"").trim().toLowerCase()===(p.body||"").trim().toLowerCase());
 }
 function siAdd(p,source){p.source=source;p.duplicate=siDup(p);p.selected=!p.duplicate;smartImportProposals.push(p);}
@@ -1359,7 +1360,7 @@ function importScheduleRows(rows){
  const heads=rows[hi].map(norm),col=names=>heads.findIndex(h=>names.includes(h)),ti=col(["title","event","subject","exam","name","activity"]),di=col(["date","eventdate","examdate","scheduledate","startdate"]),tm=col(["time","starttime","examtime"]),xi=col(["description","details","notes","venue","location"]);
  let added=0,skipped=0;rows.slice(hi+1).forEach((r,i)=>{const title=String(r[ti]||"").trim(),date=siDate(r[di]);if(!title||!date){skipped++;return;}
   let time="";const raw=tm>=0?r[tm]:"";if(typeof raw==="number"&&raw>=0&&raw<1){const m=Math.round(raw*1440);time=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}else{const m=String(raw||"").match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(m){let hh=+m[1];if(m[3]){if(hh===12)hh=0;if(m[3].toUpperCase()==="PM")hh+=12;}if(hh<24&&+m[2]<60)time=String(hh).padStart(2,"0")+":"+m[2];}}
- const dup=state.events.some(e=>(e.title||"").trim().toLowerCase()===title.toLowerCase()&&e.date===date);if(dup){skipped++;return;}
+ const dup=state.events.some(e=>e.ws===state.activeWs&&(e.title||"").trim().toLowerCase()===title.toLowerCase()&&e.date===date);if(dup){skipped++;return;}
  state.events.push({id:Date.now()+i+Math.floor(Math.random()*10000),ws:state.activeWs,title:title.slice(0,200),date,time,description:xi>=0?String(r[xi]||"").trim().slice(0,500):""});added++;
  });if(added){save();render();}return {added,skipped};
 }
@@ -1584,7 +1585,7 @@ $("#deleteWsBtn").addEventListener("click", () => {
   const oldId = state.activeWs;
   state.workspaces = state.workspaces.filter(w => w.id !== oldId);
   state.activeWs = state.workspaces[0].id;
-  state.tasks.forEach(t => { if (t.ws === oldId) t.ws = state.activeWs; });
+  state.tasks.forEach(t => { if (t.ws === oldId) t.ws = state.activeWs; });\n  state.events.forEach(ev => { if (ev.ws === oldId) ev.ws = state.activeWs; });
   editingId = null; save(); render();
 });
 $("#importBtn").addEventListener("click", () => $("#importFile").click());

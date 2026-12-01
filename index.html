@@ -129,6 +129,18 @@ body.authenticated .auth-screen{display:none!important}
 .namjoon-panel:before,.namjoon-panel:after{content:"";position:absolute;z-index:-1;border:1px solid rgba(225,207,255,.13);border-radius:50%;width:330px;height:330px;right:-170px;top:-140px}
 .namjoon-panel:after{width:240px;height:240px;right:-120px;top:-95px;border-color:rgba(225,207,255,.1)}
 .namjoon-kicker{font-size:.67rem;letter-spacing:.22em;font-weight:750;color:#d7c1ff}.namjoon-star{color:#c5a2ff;margin:0 5px}.namjoon-monogram{font-family:Georgia,serif;font-size:clamp(5rem,10vw,8rem);line-height:1;font-weight:700;letter-spacing:-.1em;color:rgba(235,222,255,.14);margin:28px 0 2px}.namjoon-label{font-size:.7rem;letter-spacing:.24em;color:#d6c4f4;font-weight:700;margin-bottom:22px}.namjoon-quote-mark{font-family:Georgia,serif;font-size:4.2rem;line-height:.7;color:#c7a6ff}.namjoon-quote{font-family:Georgia,serif;font-size:clamp(1.2rem,2.1vw,1.65rem);line-height:1.48;font-weight:500;color:#fff;margin:8px 0 14px}.namjoon-korean{font-size:1rem;line-height:1.8;color:#d9c9f2;margin:0;font-weight:450;word-break:keep-all}.namjoon-quote-divider{height:1px;background:linear-gradient(90deg,rgba(220,198,255,.55),transparent);margin:28px 0 18px}.namjoon-quote-small{font-size:1.08rem;line-height:1.5;margin:0 0 8px}.namjoon-korean-small{font-size:.9rem}.namjoon-credit{font-size:.72rem;color:#b8a8d3;margin-top:28px}.namjoon-source{font-size:.78rem;color:#e0caff;text-decoration:none;margin-top:8px}.namjoon-source:hover{text-decoration:underline}.namjoon-stars{position:absolute;bottom:18px;right:28px;color:rgba(224,202,255,.6);letter-spacing:.25em}.auth-layout .auth-card{width:auto;max-width:none;min-height:590px;border:0;border-radius:0;padding:48px 38px;display:flex;flex-direction:column;justify-content:center;box-shadow:none}.auth-layout .auth-card h1{font-size:2rem}.auth-layout .auth-card .auth-note{margin-top:18px}@media(max-width:760px){.auth-screen{padding:18px 12px}.auth-layout{grid-template-columns:1fr;max-width:480px}.namjoon-panel{min-height:0;padding:30px 28px 28px}.namjoon-monogram{font-size:5rem;margin:18px 0 0}.namjoon-quote{font-size:1.22rem}.namjoon-quote-divider{margin:18px 0 14px}.namjoon-credit{margin-top:18px}.auth-layout .auth-card{min-height:0;padding:32px 26px;border-radius:0}}
+
+  .social-inbox-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px;margin-top:18px}
+  .social-inbox-tile{display:flex;align-items:center;gap:12px;min-width:0;padding:15px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);text-decoration:none;transition:transform .16s,border-color .16s}
+  .social-inbox-tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .social-inbox-tile>span:nth-child(2){flex:1;min-width:0}
+  .social-inbox-tile strong,.social-inbox-tile small{display:block}
+  .social-inbox-tile small{color:var(--muted);font-size:.8rem;margin-top:4px}
+  .social-inbox-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--accent);font-size:1.2rem;font-weight:800}
+  .social-sync-empty{text-align:center;padding:30px 16px;margin:16px 0;border:1px dashed var(--border);border-radius:14px}
+  .social-sync-empty strong{display:block;margin:10px 0 6px}
+  .social-sync-empty p{max-width:650px;margin:0 auto;line-height:1.55}
+
 </style>
 <style>
 
@@ -582,6 +594,23 @@ body[data-theme="dark"] .stat{background:#1a2033}
   </section>
 
   <section id="view-social" hidden>
+    <div class="card">
+      <div class="page-heading"><div><div class="eyebrow">SOCIAL INBOX</div><h1>Social Media Centre</h1><p class="section-intro">A single place to open your social inboxes, check activity and prepare your next post.</p></div><span class="pill">Private workspace</span></div>
+      <div class="social-inbox-grid">
+        <a class="social-inbox-tile" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener noreferrer"><span class="social-inbox-icon">◎</span><span><strong>Instagram Direct</strong><small>Open messages and requests</small></span><span class="pill">Open ↗</span></a>
+        <a class="social-inbox-tile" href="https://business.facebook.com/latest/inbox" target="_blank" rel="noopener noreferrer"><span class="social-inbox-icon">f</span><span><strong>Facebook / Messenger</strong><small>Open Page inbox in Meta Business Suite</small></span><span class="pill">Open ↗</span></a>
+        <a class="social-inbox-tile" href="https://web.whatsapp.com/" target="_blank" rel="noopener noreferrer"><span class="social-inbox-icon">◉</span><span><strong>WhatsApp</strong><small>Open WhatsApp Web</small></span><span class="pill">Open ↗</span></a>
+        <a class="social-inbox-tile" href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer"><span class="social-inbox-icon">▶</span><span><strong>YouTube Studio</strong><small>Review comments and channel activity</small></span><span class="pill">Open ↗</span></a>
+        <a class="social-inbox-tile" href="https://x.com/notifications" target="_blank" rel="noopener noreferrer"><span class="social-inbox-icon">𝕏</span><span><strong>X Notifications</strong><small>Mentions, replies and activity</small></span><span class="pill">Open ↗</span></a>
+        <a class="social-inbox-tile" href="https://www.linkedin.com/messaging/" target="_blank" rel="noopener noreferrer"><span class="social-inbox-icon">in</span><span><strong>LinkedIn Messages</strong><small>Open your LinkedIn inbox</small></span><span class="pill">Open ↗</span></a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Live messages & notifications</h2><p class="section-intro">Your connected-account activity will appear here when official API access is configured.</p></div><span class="pill">Not connected</span></div>
+      <div class="social-sync-empty"><div style="font-size:2rem">✉</div><strong>No social accounts connected to WorkHub yet</strong><p class="muted">The links above open each platform's official inbox. They do not import messages into this page. Live in-page syncing needs secure account authorisation, approved API permissions and a backend webhook service.</p></div>
+      <div class="notice">For safety, do not paste passwords, login codes or access tokens into WorkHub. Account connections should use each platform's official sign-in and permission screen.</div>
+      <div class="row" style="flex-wrap:wrap"><a class="secondary" style="text-decoration:none" href="https://developers.facebook.com/documentation/business-messaging/instagram-messaging" target="_blank" rel="noopener noreferrer">Instagram API setup guide ↗</a><a class="secondary" style="text-decoration:none" href="https://developers.facebook.com/docs/messenger-platform/" target="_blank" rel="noopener noreferrer">Messenger API guide ↗</a></div>
+    </div>
     <div class="card">
       <h2>My personal social links</h2>
       <p class="section-intro">Quick links to your personal profiles and contact details.</p>

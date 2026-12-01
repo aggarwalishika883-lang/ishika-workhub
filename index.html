@@ -1370,15 +1370,24 @@ function importScheduleRows(rows){
 /* Smart admit-card reader: extract PDF text first, then OCR scanned pages locally. */
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 function parseAdmitExamRows(text){
- const flat=String(text||"").replace(/\s+/g," ");
- const re=/(20\d{2}-\d{2}-\d{2})\s+(Morning|Evening|Afternoon)\s+Slot\s+([A-Z0-9]{4,10})\s+THEORY\s+(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–—]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/gi;
- const rows=[];let m;
- while((m=re.exec(flat))!==null){
-  const d=new Date(m[1]+"T12:00:00");if(isNaN(d)||d.toISOString().slice(0,10)!==m[1])continue;
-  const tm=m[4].match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(!tm)continue;
-  let h=Number(tm[1]),mi=Number(tm[2]);const ap=tm[3].toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;if(h>23||mi>59)continue;
-  rows.push({date:m[1],time:String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0"),title:"Exam - "+m[3],description:m[3]+" · "+m[2]+" Slot · THEORY · "+m[4]+" - "+m[5]});
- }
+ const source=String(text||"").replace(/\u00a0/g," ").replace(/[ \t]+/g," ");
+ const dates=[...source.matchAll(/\b(20\d{2}-\d{2}-\d{2})\b/g)],rows=[],seen=new Set();
+ dates.forEach((match,index)=>{
+  const date=match[1],d=new Date(date+"T12:00:00");
+  if(isNaN(d)||d.toISOString().slice(0,10)!==date||seen.has(date))return;
+  const from=match.index,to=dates[index+1]?dates[index+1].index:Math.min(source.length,from+320);
+  const segment=source.slice(from,to);
+  const code=(segment.match(/\b([A-Z]{2,5}\d{2,4})\b/)||[])[1];
+  const time=(segment.match(/(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–—]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/i)||[]);
+  if(!code||!time.length)return;
+  const first=time[1].match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(!first)return;
+  let hour=+first[1],minute=+first[2],ampm=first[3].toUpperCase();
+  if(ampm==="PM"&&hour<12)hour+=12;if(ampm==="AM"&&hour===12)hour=0;
+  if(hour>23||minute>59)return;
+  const session=/Evening Slot/i.test(segment)?"Evening":/Morning Slot/i.test(segment)?"Morning":/Afternoon Slot/i.test(segment)?"Afternoon":"";
+  rows.push({date,time:String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0"),title:"Exam - "+code,description:code+(session?" · "+session+" Slot":"")+" · "+time[1]+" - "+time[2]});
+  seen.add(date);
+ });
  return rows;
 }
 function parseAdmitDate(text){
@@ -1446,7 +1455,7 @@ $("#admitUploadSaveBtn").addEventListener("click",async()=>{
   const rowsToAdd=examRows.length?examRows:[{date,time,title,description:"Exam details extracted from admit card"}];let added=0;
   rowsToAdd.forEach((row,index)=>{const duplicate=state.events.some(e=>e.ws===state.activeWs&&e.date===row.date&&(e.title||"").toLowerCase()===row.title.toLowerCase());if(duplicate)return;const event={id:Date.now()+index+Math.floor(Math.random()*10000),title:row.title,date:row.date,time:row.time||"",description:row.description+" · Imported from "+file.name,attachmentId:fileId,attachmentName:file.name,ws:state.activeWs};scheduleAdmitReminders(event);state.events.push(event);added++;});
   if(!added)throw new Error("These exam events already exist in this workspace. No duplicates were added.");scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);
-  $("#admitPdfFile").value="";preview.hidden=false;preview.textContent="Added "+added+" exam event(s): "+rowsToAdd.map(r=>r.title+" · "+fmt(r.date)+(r.time?" · "+r.time:"")).join("; ")+". Reminders prepared for 7 days, 1 day and 2 hours before each exam.";
+  $("#admitPdfFile").value="";preview.hidden=false;preview.innerHTML="<strong>Extracted exam timetable</strong><div style=\"overflow-x:auto;margin-top:8px\"><table style=\"width:100%;border-collapse:collapse\"><thead><tr><th style=\"text-align:left;padding:6px\">Course</th><th style=\"text-align:left;padding:6px\">Date</th><th style=\"text-align:left;padding:6px\">Time</th></tr></thead><tbody>"+rowsToAdd.map(r=>"<tr><td style=\"padding:6px\">"+r.title.replace(/[&<>]/g,"")+"</td><td style=\"padding:6px\">"+fmt(r.date)+"</td><td style=\"padding:6px\">"+(r.time||"Not detected")+"</td></tr>").join("")+"</tbody></table></div><p>"+added+" event(s) added. Reminders prepared for 7 days, 1 day and 2 hours before each exam.</p>";
   status.textContent="Admit card scanned and saved. Please check the calendar entry for accuracy.";
   save();render();requestAdmitNotificationPermission();
  }catch(err){status.textContent=err.message||"Could not read this admit card. Please try another PDF.";}

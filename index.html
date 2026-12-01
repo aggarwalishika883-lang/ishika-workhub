@@ -1190,16 +1190,33 @@ function siRender(){
  $("#smartImportApply").disabled=!smartImportProposals.some(p=>p.selected&&!p.duplicate);
 }
 function siDate(v){
- const x=String(v||"").trim();let m=x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
- m=x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);if(m){let a=+m[1],b=+m[2],y=+m[3];if(y<100)y+=2000;let d=a>12?a:b,mo=a>12?b:a;if(mo>12)return "";return y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0");}
- const d=new Date(x);return isNaN(d)?"":toIsoDate(d);
+ if(v===null||v===undefined||v==="")return "";
+ if(v instanceof Date&&!isNaN(v))return v.getFullYear()+"-"+String(v.getMonth()+1).padStart(2,"0")+"-"+String(v.getDate()).padStart(2,"0");
+ if(typeof v==="number"&&isFinite(v)&&window.XLSX&&XLSX.SSF){const p=XLSX.SSF.parse_date_code(v);if(p&&p.y&&p.m&&p.d)return p.y+"-"+String(p.m).padStart(2,"0")+"-"+String(p.d).padStart(2,"0");}
+ const x=String(v).trim();let m=x.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+ if(m){const y=+m[1],mo=+m[2],d=+m[3];if(mo<1||mo>12||d<1||d>31)return "";const dt=new Date(y,mo-1,d);return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d?y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0"):"";}
+ m=x.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/);
+ if(m){let d=+m[1],mo=+m[2],y=+m[3];if(y<100)y+=2000;if(d<=12&&mo<=12){/* Indian date convention: DD/MM/YYYY */}else if(d<=12&&mo>12){const t=d;d=mo;mo=t;}if(mo<1||mo>12||d<1||d>31)return "";const dt=new Date(y,mo-1,d);return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d?y+"-"+String(mo).padStart(2,"0")+"-"+String(d).padStart(2,"0"):"";}
+ m=x.match(/^(\d{1,2})\s+([A-Za-z]{3,9})[,]?\s+(\d{4})$/);if(m){const dt=new Date(m[2]+" "+m[1]+", "+m[3]);if(!isNaN(dt))return dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0")+"-"+String(dt.getDate()).padStart(2,"0");}
+ return "";
 }
 function siRows(rows,source){
- if(!rows||!rows.length)return 0;
- const h=rows[0].map(v=>String(v||"").trim().toLowerCase().replace(/[\s_-]/g,"")),col=a=>h.findIndex(v=>a.includes(v));
- const ti=col(["title","task","name","exam","event","subject","summary"]),di=col(["date","duedate","deadline","examdate","eventdate","startdate"]),tm=col(["time","starttime","examtime"]),pr=col(["priority"]),de=col(["description","details","notes","body"]);
+ if(!rows||rows.length<2)return 0;
+ const norm=v=>String(v||"").trim().toLowerCase().replace(/[\\s_-]/g,"");
+ let headerIndex=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","task","name","exam","event","subject","summary","activity"].includes(v))&&h.some(v=>["date","duedate","deadline","examdate","eventdate","startdate","scheduledate"].includes(v));});
+ if(headerIndex<0)return 0;
+ const h=rows[headerIndex].map(norm),col=a=>h.findIndex(v=>a.includes(v));
+ const ti=col(["title","task","name","exam","event","subject","summary","activity","description"]),di=col(["date","duedate","deadline","examdate","eventdate","startdate","scheduledate"]),tm=col(["time","starttime","examtime","from"]),pr=col(["priority"]),de=col(["description","details","notes","body","venue","location"]);
  if(ti<0)return 0;let n=0;
- rows.slice(1).forEach(row=>{const title=String(row[ti]||"").trim();if(!title)return;const date=di>=0?siDate(row[di]):"",time=tm>=0?String(row[tm]||"").trim().slice(0,5):"",desc=de>=0?String(row[de]||"").trim():"";if(date&&/exam|meeting|appointment|event|class|interview|webinar/i.test(title))siAdd({type:"event",title:title.slice(0,200),date,time,description:desc.slice(0,500)},source);else{const p=pr>=0?String(row[pr]||"").toLowerCase():"medium";siAdd({type:"task",title:title.slice(0,200),due:date,priority:["low","medium","high"].includes(p)?p:"medium"},source);}n++;});return n;
+ rows.slice(headerIndex+1).forEach(row=>{const title=String(row[ti]||"").trim();if(!title)return;const date=di>=0?siDate(row[di]):"",rawTime=tm>=0?row[tm]:"";let time="";
+ if(typeof rawTime==="number"&&rawTime>=0&&rawTime<1){const mins=Math.round(rawTime*1440);time=String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");}
+ else if(rawTime instanceof Date&&!isNaN(rawTime))time=String(rawTime.getHours()).padStart(2,"0")+":"+String(rawTime.getMinutes()).padStart(2,"0");
+ else {const mt=String(rawTime||"").match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(mt){let hh=+mt[1];if(mt[3]){if(hh===12)hh=0;if(mt[3].toUpperCase()==="PM")hh+=12;}if(hh<24&&+mt[2]<60)time=String(hh).padStart(2,"0")+":"+mt[2];}}
+ const desc=de>=0?String(row[de]||"").trim():"";
+ if(date&&/exam|meeting|appointment|event|class|interview|webinar|lecture|test|paper|session/i.test(title))siAdd({type:"event",title:title.slice(0,200),date,time,description:desc.slice(0,500)},source);
+ else siAdd({type:"task",title:title.slice(0,200),due:date,priority:(pr>=0&&["low","medium","high"].includes(String(row[pr]||"").toLowerCase())?String(row[pr]).toLowerCase():"medium")},source);
+ n++;
+ });return n;
 }
 function siIcs(text,source){
  const blocks=text.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g)||[];let n=0;
@@ -1207,7 +1224,7 @@ function siIcs(text,source){
 }
 async function siExtract(file,status){
  const ext=(file.name.split(".").pop()||"").toLowerCase(),buf=await file.arrayBuffer();let text="";
- if(["csv","xlsx","xls"].includes(ext)){const wb=XLSX.read(buf,{type:"array",cellDates:true}),sheet=wb.Sheets[wb.SheetNames[0]],rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:""}),n=siRows(rows,file.name);if(n)return n;text=XLSX.utils.sheet_to_csv(sheet);}
+ if(["csv","xlsx","xls"].includes(ext)){const wb=XLSX.read(buf,{type:"array",cellDates:true,cellNF:true});let n=0;for(const sn of wb.SheetNames){const sheet=wb.Sheets[sn],rows=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:""});n+=siRows(rows,file.name+" · "+sn);if(!n)text+=XLSX.utils.sheet_to_csv(sheet)+"\\n";}if(n)return n;}
  else if(ext==="ics")return siIcs(new TextDecoder().decode(buf),file.name);
  else if(ext==="eml"){const raw=new TextDecoder().decode(buf),subject=(raw.match(/^Subject:\s*(.+)$/mi)||[])[1]||file.name,from=(raw.match(/^From:\s*(.+)$/mi)||[])[1]||"Imported email",body=raw.split(/\r?\n\r?\n/).slice(1).join("\n\n").replace(/<[^>]*>/g," ").slice(0,3500);siAdd({type:"message",subject:subject.slice(0,160),body,from},file.name);return 1;}
  else if(ext==="pdf"){const pdf=await pdfjsLib.getDocument({data:buf}).promise;for(let i=1;i<=Math.min(pdf.numPages,8);i++){status.textContent="Reading "+file.name+" · page "+i;const pg=await pdf.getPage(i),c=await pg.getTextContent();text+=c.items.map(x=>x.str).join(" ")+"\n";}if(text.replace(/\s/g,"").length<40&&window.Tesseract){const w=await Tesseract.createWorker("eng");try{for(let i=1;i<=Math.min(pdf.numPages,3);i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1.5}),cv=document.createElement("canvas");cv.width=v.width;cv.height=v.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:v}).promise;text+=(await w.recognize(cv)).data.text+"\n";}}finally{await w.terminate();}}}
@@ -1290,7 +1307,18 @@ $("#scheduleToday").addEventListener("click",()=>{scheduleCursor=new Date();sche
 $("#calAddBtn").addEventListener("click",()=>{const title=$("#calTitle").value.trim(),date=$("#calDate").value;if(!title||!date){$("#calMsg").textContent="Enter an event title and date.";return;}state.events.push({id:Date.now()+Math.floor(Math.random()*1000),title:title.slice(0,200),date,time:$("#calTime").value||"",description:""});scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);$("#calTitle").value="";$("#calTime").value="";$("#calMsg").textContent="Event added and saved to your private schedule.";save();render();});
 function deleteCalendarEvent(e){const b=e.target.closest("[data-ev]");if(!b)return;const id=Number(b.dataset.id),event=state.events.find(x=>Number(x.id)===id);if(!event)return;if(b.dataset.ev==="edit"){const title=prompt("Edit event title:",event.title||"");if(title===null)return;const date=prompt("Event date (YYYY-MM-DD):",event.date||today());if(date===null)return;if(!title.trim()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return alert("Please enter a title and date in YYYY-MM-DD format.");const time=prompt("Time (HH:MM), or leave blank:",event.time||"");if(time===null)return;event.title=title.trim().slice(0,200);event.date=date;event.time=time; scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);}else if(b.dataset.ev==="del"){state.events=state.events.filter(x=>Number(x.id)!==id);}save();render();}
 $("#calList").addEventListener("click",deleteCalendarEvent); $("#calUpcoming").addEventListener("click",deleteCalendarEvent);
-function importScheduleRows(rows){if(!rows||rows.length<2)return {added:0,skipped:0};const norm=v=>String(v||"").trim().toLowerCase().replace(/[\\s_-]/g,"");const heads=rows[0].map(norm);const col=names=>heads.findIndex(h=>names.includes(h));const ti=col(["title","event","subject","exam","name"]),di=col(["date","eventdate","examdate"]),hi=col(["time","starttime"]),xi=col(["description","details","notes"]);if(ti<0||di<0)return {added:0,skipped:rows.length-1,missing:true};let added=0,skipped=0;rows.slice(1).forEach((r,i)=>{const title=String(r[ti]||"").trim(),raw=r[di];let date="";if(raw instanceof Date&&!isNaN(raw))date=toIsoDate(raw);else if(typeof raw==="number"&&window.XLSX&&XLSX.SSF)date=toIsoDate(XLSX.SSF.parse_date_code(raw)?.y+"-"+String(XLSX.SSF.parse_date_code(raw)?.m||"").padStart(2,"0")+"-"+String(XLSX.SSF.parse_date_code(raw)?.d||"").padStart(2,"0"));else date=toIsoDate(String(raw||"").trim());if(!title||!date){skipped++;return;}state.events.push({id:Date.now()+i+Math.floor(Math.random()*10000),title:title.slice(0,200),date,time:hi>=0?String(r[hi]||"").trim().slice(0,5):"",description:xi>=0?String(r[xi]||"").trim().slice(0,500):""});added++;});if(added){save();render();}return {added,skipped};}
+function importScheduleRows(rows){
+ if(!rows||rows.length<2)return {added:0,skipped:0};
+ const norm=v=>String(v||"").trim().toLowerCase().replace(/[\\s_-]/g,"");
+ const hi=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","event","subject","exam","name","activity"].includes(v))&&h.some(v=>["date","eventdate","examdate","scheduledate","startdate"].includes(v));});
+ if(hi<0)return {added:0,skipped:rows.length-1,missing:true};
+ const heads=rows[hi].map(norm),col=names=>heads.findIndex(h=>names.includes(h)),ti=col(["title","event","subject","exam","name","activity"]),di=col(["date","eventdate","examdate","scheduledate","startdate"]),tm=col(["time","starttime","examtime"]),xi=col(["description","details","notes","venue","location"]);
+ let added=0,skipped=0;rows.slice(hi+1).forEach((r,i)=>{const title=String(r[ti]||"").trim(),date=siDate(r[di]);if(!title||!date){skipped++;return;}
+ let time="";const raw=tm>=0?r[tm]:"";if(typeof raw==="number"&&raw>=0&&raw<1){const m=Math.round(raw*1440);time=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}else{const m=String(raw||"").match(/(\\d{1,2}):(\\d{2})\\s*(AM|PM)?/i);if(m){let hh=+m[1];if(m[3]){if(hh===12)hh=0;if(m[3].toUpperCase()==="PM")hh+=12;}if(hh<24&&+m[2]<60)time=String(hh).padStart(2,"0")+":"+m[2];}}
+ const dup=state.events.some(e=>(e.title||"").trim().toLowerCase()===title.toLowerCase()&&e.date===date);if(dup){skipped++;return;}
+ state.events.push({id:Date.now()+i+Math.floor(Math.random()*10000),title:title.slice(0,200),date,time,description:xi>=0?String(r[xi]||"").trim().slice(0,500):""});added++;
+ });if(added){save();render();}return {added,skipped};
+}
 /* Smart admit-card reader: extract PDF text first, then OCR scanned pages locally. */
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 function parseAdmitDate(text){
@@ -1384,7 +1412,7 @@ async function openAdmitCard(fileId){
 ["calList","calUpcoming"].forEach(id=>$("#"+id).addEventListener("click",e=>{const b=e.target.closest("[data-admit-open]");if(b)openAdmitCard(b.dataset.admitOpen);}));
 
 $("#scheduleImportBtn").addEventListener("click",()=>$("#scheduleImportFile").click());
-$("#scheduleImportFile").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:"array",cellDates:true});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:""});const result=importScheduleRows(rows);$("#scheduleImportMsg").textContent=result.missing?"Please include Title and Date columns.":`Imported ${result.added} event(s)${result.skipped?`; skipped ${result.skipped} invalid row(s)`:""}.`;}catch(err){$("#scheduleImportMsg").textContent="Could not read this file. Please use CSV or Excel."; }e.target.value="";});
+$("#scheduleImportFile").addEventListener("change",async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;try{const buf=await file.arrayBuffer();const wb=XLSX.read(buf,{type:"array",cellDates:true});let result={added:0,skipped:0};for(const sn of wb.SheetNames){const rows=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:""});const part=importScheduleRows(rows);result.added+=part.added;result.skipped+=part.skipped;}$("#scheduleImportMsg").textContent=`Imported ${result.added} event(s) from ${wb.SheetNames.length} sheet(s)${result.skipped?`; skipped ${result.skipped} blank, invalid or duplicate row(s)`:""}.`;}catch(err){$("#scheduleImportMsg").textContent="Could not read this file. Please use CSV or Excel."; }e.target.value="";});
 $("#schedulePasteBtn").addEventListener("click",()=>{const raw=$("#schedulePaste").value.trim();if(!raw){$("#scheduleImportMsg").textContent="Paste your date sheet rows first.";return;}const rows=raw.split(/\\r?\\n/).map(line=>line.split(/\\t|,/));const result=importScheduleRows(rows);$("#scheduleImportMsg").textContent=result.missing?"Please include Title and Date columns.":`Imported ${result.added} event(s)${result.skipped?`; skipped ${result.skipped} invalid row(s)`:""}.`;if(result.added)$("#schedulePaste").value="";});
 
 function renderReports() {

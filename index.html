@@ -1588,7 +1588,8 @@ $("#deleteWsBtn").addEventListener("click", () => {
   const oldId = state.activeWs;
   state.workspaces = state.workspaces.filter(w => w.id !== oldId);
   state.activeWs = state.workspaces[0].id;
-  state.tasks.forEach(t => { if (t.ws === oldId) t.ws = state.activeWs; });\n  state.events.forEach(ev => { if (ev.ws === oldId) ev.ws = state.activeWs; });
+  state.tasks.forEach(t => { if (t.ws === oldId) t.ws = state.activeWs; });
+  state.events.forEach(ev => { if (ev.ws === oldId) ev.ws = state.activeWs; });
   editingId = null; save(); render();
 });
 $("#importBtn").addEventListener("click", () => $("#importFile").click());
@@ -1831,7 +1832,7 @@ renderSocial();
   });
   document.getElementById("settingsThemeToggle").addEventListener("click", () => document.getElementById("themeToggle").click());
 })();
-</script>>
+</script>
 
 <script id="bt21-inspiration-slider-script">
 (function(){

@@ -927,6 +927,9 @@ async function load() {
   if (!Array.isArray(state.workspaces)||!state.workspaces.length) state.workspaces = [{ id: "w1", name: "Work" }];
   if (!state.workspaces.some(w => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
   ["tasks","news","messages","suggestions","events","socialPosts"].forEach(k=>{if(!Array.isArray(state[k]))state[k]=[];});
+  // Older records predate workspace tagging; retain them in the currently selected workspace.
+  state.tasks.forEach(t=>{if(!t.ws)t.ws=state.activeWs;});
+  state.events.forEach(ev=>{if(!ev.ws)ev.ws=state.activeWs;});
   loaded = true;
   if(restoreLocal&&cloudAvailable){setSyncMessage("Recovered newer local changes. Syncing them safely to your cloud workspace.");save();}
   if (!sampleFn) $("#aiOut").textContent = "Built-in workspace assistant is ready. Connect a compatible AI runtime for generative answers.";
@@ -995,7 +998,7 @@ function importPasted() {
 
 /* ---------- rendering ---------- */
 function renderDashboard() {
-  const all = state.tasks, active = all.filter(t => !t.done);
+  const all = state.tasks.filter(t => t.ws === state.activeWs), active = all.filter(t => !t.done);
   const completed = all.length - active.length;
   const overdue = active.filter(isOverdue).length;
   const week = active.filter(t => t.due && t.due >= today() && t.due <= addDays(7)).length;
@@ -1285,7 +1288,7 @@ $("#smartImportAnalyze").addEventListener("click",async()=>{
  try{for(const f of files){if(f.size>20*1024*1024){status.textContent="Skipped "+f.name+" (over 20 MB).";continue;}total+=await siExtract(f,status);}if(paste){const n=siRows(parseCsv(paste),"Pasted content");if(n)total+=n;else{const fake=new File([paste],"Pasted content.txt");total+=await siExtract(fake,status);}}siRender();status.textContent="Prepared "+total+" proposed update(s). Review the selections below.";}catch(e){siRender();status.textContent="Import stopped: "+(e.message||"Could not read a source.");}
 });
 $("#smartImportPreview").addEventListener("change",e=>{const c=e.target.closest("[data-si]");if(!c)return;const p=smartImportProposals[Number(c.dataset.si)];if(p)p.selected=c.checked;siRender();});
-$("#smartImportApply").addEventListener("click",()=>{let added=0,skipped=0;smartImportProposals.forEach(p=>{if(!p.selected)return;if(siDup(p)){skipped++;return;}if(p.type==="task")addTask(p.title,p.priority||"medium",p.due||"");else if(p.type==="event")state.events.push({id:Date.now()+Math.floor(Math.random()*100000),title:p.title,date:p.date,time:p.time||"",description:p.description||"Imported from "+p.source});else{state.messages=state.messages||[];state.messages.push({id:Date.now()+Math.floor(Math.random()*100000),from:p.from||"Smart Import",subject:p.subject||"Imported note",body:p.body||"",date:today(),read:false});}added++;});save();render();$("#smartImportStatus").textContent="Saved "+added+" update(s) to your private workspace"+(skipped?", skipped "+skipped+" duplicate(s)":"")+". ";smartImportProposals=[];$("#smartImportFiles").value="";$("#smartImportPaste").value="";siRender();});
+$("#smartImportApply").addEventListener("click",()=>{let added=0,skipped=0;smartImportProposals.forEach(p=>{if(!p.selected)return;if(siDup(p)){skipped++;return;}if(p.type==="task")addTask(p.title,p.priority||"medium",p.due||"");else if(p.type==="event")state.events.push({id:Date.now()+Math.floor(Math.random()*100000),ws:state.activeWs,title:p.title,date:p.date,time:p.time||"",description:p.description||"Imported from "+p.source});else{state.messages=state.messages||[];state.messages.push({id:Date.now()+Math.floor(Math.random()*100000),from:p.from||"Smart Import",subject:p.subject||"Imported note",body:p.body||"",date:today(),read:false});}added++;});save();render();$("#smartImportStatus").textContent="Saved "+added+" update(s) to your private workspace"+(skipped?", skipped "+skipped+" duplicate(s)":"")+". ";smartImportProposals=[];$("#smartImportFiles").value="";$("#smartImportPaste").value="";siRender();});
 $("#smartImportClear").addEventListener("click",()=>{smartImportProposals=[];$("#smartImportFiles").value="";$("#smartImportPaste").value="";$("#smartImportStatus").textContent="Review cleared.";siRender();});
 
 function render() {
@@ -1330,13 +1333,13 @@ function renderCalendar() {
   monthLabel.textContent=scheduleCursor.toLocaleDateString(undefined,{month:"long",year:"numeric"});
   const offset=(new Date(year,month,1).getDay()+6)%7, days=new Date(year,month+1,0).getDate();
   let cells=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>`<div class="news-day-name">${d}</div>`).join("");
-  const eventDates=new Set(state.events.map(e=>e.date)), taskDates=new Set(state.tasks.filter(t=>t.due&&!t.done).map(t=>t.due));
+  const wsEvents=state.events.filter(e=>e.ws===state.activeWs),wsTasks=state.tasks.filter(t=>t.ws===state.activeWs);\n  const eventDates=new Set(wsEvents.map(e=>e.date)), taskDates=new Set(wsTasks.filter(t=>t.due&&!t.done).map(t=>t.due));
   for(let i=0;i<42;i++){const day=i-offset+1;if(day<1||day>days){cells+='<div aria-hidden="true"></div>';continue;}
     const date=`${year}-${String(month+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`, ev=eventDates.has(date), task=taskDates.has(date);
     cells+=`<button type="button" class="news-day ${date===scheduleSelected?"selected":""} ${ev||task?"has-news":""}" data-schedule-date="${date}" aria-pressed="${date===scheduleSelected}">${day}${ev||task?`<small style="display:block;font-size:9px;line-height:1.2">${ev?"●":""}${task?"◆":""}</small>`:""}</button>`;
   }
   $("#scheduleCalendar").innerHTML=cells; $("#scheduleDayTitle").textContent=`Add to your schedule · ${fmt(scheduleSelected)}`; $("#calDate").value=scheduleSelected;
-  const all=[...state.events.map(e=>({date:e.date,time:e.time||"",title:e.title,description:e.description||"",kind:"Event",id:e.id,attachmentId:e.attachmentId||"",attachmentName:e.attachmentName||""})),...state.tasks.filter(t=>t.due&&!t.done).map(t=>({date:t.due,time:"",title:t.title,description:"",kind:"Task",id:null}))].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  const all=[...wsEvents.map(e=>({date:e.date,time:e.time||"",title:e.title,description:e.description||"",kind:"Event",id:e.id,attachmentId:e.attachmentId||"",attachmentName:e.attachmentName||""})),...wsTasks.filter(t=>t.due&&!t.done).map(t=>({date:t.due,time:"",title:t.title,description:"",kind:"Task",id:null}))].sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
   const list=items=>items.map(i=>`<li class="task"><div class="task-body"><div class="task-title">${esc(i.title)}</div><div class="meta"><b>${esc(fmt(i.date))}</b>${i.time?`<span>${esc(i.time)}</span>`:""}<span class="badge ${i.kind==="Task"?"medium":"low"}">${i.kind}</span></div>${i.description?`<div class="muted" style="margin-top:4px">${esc(i.description)}</div>`:""}${i.attachmentId?`<div style="margin-top:8px"><button type="button" class="secondary" data-admit-open="${esc(i.attachmentId)}">Open admit card · ${esc(i.attachmentName||"PDF")}</button></div>`:""}</div>${i.id?`<div class="actions"><button class="secondary" data-ev="edit" data-id="${i.id}">Edit</button><button class="danger" data-ev="del" data-id="${i.id}">Delete</button></div>`:""}</li>`).join("");
   const selected=all.filter(i=>i.date===scheduleSelected); $("#calList").innerHTML=list(selected); $("#calEmpty").hidden=selected.length>0;
   const upcoming=all.filter(i=>i.date>=today()).slice(0,12); $("#calUpcoming").innerHTML=list(upcoming); $("#calUpcomingEmpty").hidden=upcoming.length>0;
@@ -1345,7 +1348,7 @@ $("#scheduleCalendar").addEventListener("click",e=>{const b=e.target.closest("[d
 $("#schedulePrev").addEventListener("click",()=>{scheduleCursor.setMonth(scheduleCursor.getMonth()-1);renderCalendar();});
 $("#scheduleNext").addEventListener("click",()=>{scheduleCursor.setMonth(scheduleCursor.getMonth()+1);renderCalendar();});
 $("#scheduleToday").addEventListener("click",()=>{scheduleCursor=new Date();scheduleCursor.setDate(1);scheduleSelected=today();renderCalendar();});
-$("#calAddBtn").addEventListener("click",()=>{const title=$("#calTitle").value.trim(),date=$("#calDate").value;if(!title||!date){$("#calMsg").textContent="Enter an event title and date.";return;}state.events.push({id:Date.now()+Math.floor(Math.random()*1000),title:title.slice(0,200),date,time:$("#calTime").value||"",description:""});scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);$("#calTitle").value="";$("#calTime").value="";$("#calMsg").textContent="Event added and saved to your private schedule.";save();render();});
+$("#calAddBtn").addEventListener("click",()=>{const title=$("#calTitle").value.trim(),date=$("#calDate").value;if(!title||!date){$("#calMsg").textContent="Enter an event title and date.";return;}state.events.push({id:Date.now()+Math.floor(Math.random()*1000),ws:state.activeWs,title:title.slice(0,200),date,time:$("#calTime").value||"",description:""});scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);$("#calTitle").value="";$("#calTime").value="";$("#calMsg").textContent="Event added and saved to your private schedule.";save();render();});
 function deleteCalendarEvent(e){const b=e.target.closest("[data-ev]");if(!b)return;const id=Number(b.dataset.id),event=state.events.find(x=>Number(x.id)===id);if(!event)return;if(b.dataset.ev==="edit"){const title=prompt("Edit event title:",event.title||"");if(title===null)return;const date=prompt("Event date (YYYY-MM-DD):",event.date||today());if(date===null)return;if(!title.trim()||!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))return alert("Please enter a title and date in YYYY-MM-DD format.");const time=prompt("Time (HH:MM), or leave blank:",event.time||"");if(time===null)return;event.title=title.trim().slice(0,200);event.date=date;event.time=time; scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);}else if(b.dataset.ev==="del"){state.events=state.events.filter(x=>Number(x.id)!==id);}save();render();}
 $("#calList").addEventListener("click",deleteCalendarEvent); $("#calUpcoming").addEventListener("click",deleteCalendarEvent);
 function importScheduleRows(rows){
@@ -1357,7 +1360,7 @@ function importScheduleRows(rows){
  let added=0,skipped=0;rows.slice(hi+1).forEach((r,i)=>{const title=String(r[ti]||"").trim(),date=siDate(r[di]);if(!title||!date){skipped++;return;}
   let time="";const raw=tm>=0?r[tm]:"";if(typeof raw==="number"&&raw>=0&&raw<1){const m=Math.round(raw*1440);time=String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}else{const m=String(raw||"").match(/(\d{1,2}):(\d{2})\s*(AM|PM)?/i);if(m){let hh=+m[1];if(m[3]){if(hh===12)hh=0;if(m[3].toUpperCase()==="PM")hh+=12;}if(hh<24&&+m[2]<60)time=String(hh).padStart(2,"0")+":"+m[2];}}
  const dup=state.events.some(e=>(e.title||"").trim().toLowerCase()===title.toLowerCase()&&e.date===date);if(dup){skipped++;return;}
- state.events.push({id:Date.now()+i+Math.floor(Math.random()*10000),title:title.slice(0,200),date,time,description:xi>=0?String(r[xi]||"").trim().slice(0,500):""});added++;
+ state.events.push({id:Date.now()+i+Math.floor(Math.random()*10000),ws:state.activeWs,title:title.slice(0,200),date,time,description:xi>=0?String(r[xi]||"").trim().slice(0,500):""});added++;
  });if(added){save();render();}return {added,skipped};
 }
 /* Smart admit-card reader: extract PDF text first, then OCR scanned pages locally. */
@@ -1425,7 +1428,7 @@ $("#admitUploadSaveBtn").addEventListener("click",async()=>{
   const record={id:fileId,userId,name:file.name,type:"PDF",size:file.size,addedAt:Date.now(),blob:file};
   await new Promise((resolve,reject)=>{const tx=docDb.transaction("documents","readwrite");tx.objectStore("documents").put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not save the PDF."));});
   const event={id:Date.now()+Math.floor(Math.random()*10000),title,date,time,description:"Automatically extracted from "+file.name,attachmentId:fileId,attachmentName:file.name};
-  scheduleAdmitReminders(event);state.events.push(event);scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);
+  event.ws=state.activeWs;scheduleAdmitReminders(event);state.events.push(event);scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);
   $("#admitPdfFile").value="";preview.hidden=false;preview.textContent="Added: "+title+" · "+fmt(date)+(time?" · "+time:" · Exam time not detected")+". Reminders prepared for 7 days, 1 day and 2 hours before.";
   status.textContent="Admit card scanned and saved. Please check the calendar entry for accuracy.";
   save();render();requestAdmitNotificationPermission();
@@ -1464,12 +1467,12 @@ $("#scheduleImportFile").addEventListener("change",async e=>{const file=e.target
 $("#schedulePasteBtn").addEventListener("click",()=>{const raw=$("#schedulePaste").value.trim();if(!raw){$("#scheduleImportMsg").textContent="Paste your date sheet rows first.";return;}const rows=raw.split(/\\r?\\n/).map(line=>line.split(/\\t|,/));const result=importScheduleRows(rows);$("#scheduleImportMsg").textContent=result.missing?"Please include Title and Date columns.":`Imported ${result.added} event(s)${result.skipped?`; skipped ${result.skipped} invalid row(s)`:""}.`;if(result.added)$("#schedulePaste").value="";});
 
 function renderReports() {
-  const t = state.tasks, open = t.filter(x => !x.done), done = t.length - open.length;
+  const t = state.tasks.filter(x=>x.ws===state.activeWs), open = t.filter(x => !x.done), done = t.length - open.length;
   const overdue = open.filter(isOverdue);
   const pct = t.length ? Math.round(done / t.length * 100) : 0;
   const wk = addDays(7);
   const soon = [
-    ...state.events.filter(e => e.date >= today() && e.date <= wk).map(e => ({ date: e.date, title: e.title })),
+    ...state.events.filter(e => e.ws===state.activeWs && e.date >= today() && e.date <= wk).map(e => ({ date: e.date, title: e.title })),
     ...open.filter(x => x.due && x.due >= today() && x.due <= wk).map(x => ({ date: x.due, title: x.title }))
   ].sort((a, b) => a.date < b.date ? -1 : 1);
   const byCat = Object.create(null);
@@ -1498,7 +1501,7 @@ $("#printBtn").addEventListener("click", () => window.print());
 
 /* ---------- AI ---------- */
 function localInsight(prompt) {
-  const open = state.tasks.filter(t => !t.done), done = state.tasks.filter(t => t.done);
+  const scopedTasks=state.tasks.filter(t=>t.ws===state.activeWs), open = scopedTasks.filter(t => !t.done), done = scopedTasks.filter(t => t.done);
   const overdue = open.filter(t => t.due && t.due < today());
   const dueSoon = open.filter(t => t.due && t.due >= today() && t.due <= addDays(7));
   const p = prompt.toLowerCase();
@@ -1637,7 +1640,7 @@ $("#aiQuestion").addEventListener("keydown", e => { if (e.key === "Enter") askAI
 
 // Chatbot: uses workspace-aware local answers and the AI runtime if available.
 function addChatBubble(message, who) { const el=document.createElement('div'); el.className='bubble '+who; el.textContent=message; $('#chatLog').appendChild(el); $('#chatLog').scrollTop=$('#chatLog').scrollHeight; }
-async function sendChat(message) { const q=(message||'').trim(); if(!q) return; addChatBubble(q,'user'); $('#chatInput').value=''; const open=state.tasks.filter(t=>!t.done), overdue=open.filter(t=>t.due&&t.due<today()); const context=`User message: ${q}\nWorkspace tasks: ${state.tasks.map(t=>`${t.title} [${t.done?'done':'open'}, ${t.priority}, due ${t.due||'not set'}]`).join('; ')||'none'}\nNews items: ${state.news.length}; events: ${state.events.length}; social drafts: ${state.socialPosts.length}. Reply helpfully and concisely.`; const temp=document.createElement('div'); temp.className='bubble bot'; temp.textContent='Thinking…'; $('#chatLog').appendChild(temp); if(sampleFn){try{const r=await sampleFn(context,{onText:({text})=>temp.textContent=text,modelTier:'default'});if(r&&r.text)temp.textContent=r.text;}catch(e){temp.textContent=localInsight(q);}}else{temp.textContent=localInsight(q);}}
+async function sendChat(message) { const q=(message||'').trim(); if(!q) return; addChatBubble(q,'user'); $('#chatInput').value=''; const open=state.tasks.filter(t=>!t.done), overdue=open.filter(t=>t.due&&t.due<today()); const context=`User message: ${q}\nWorkspace tasks: ${scopedTasks.map(t=>`${t.title} [${t.done?'done':'open'}, ${t.priority}, due ${t.due||'not set'}]`).join('; ')||'none'}\nNews items: ${state.news.length}; events: ${state.events.length}; social drafts: ${state.socialPosts.length}. Reply helpfully and concisely.`; const temp=document.createElement('div'); temp.className='bubble bot'; temp.textContent='Thinking…'; $('#chatLog').appendChild(temp); if(sampleFn){try{const r=await sampleFn(context,{onText:({text})=>temp.textContent=text,modelTier:'default'});if(r&&r.text)temp.textContent=r.text;}catch(e){temp.textContent=localInsight(q);}}else{temp.textContent=localInsight(q);}}
 $('#chatSend').addEventListener('click',()=>sendChat($('#chatInput').value)); $('#chatInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat($('#chatInput').value)}); document.querySelectorAll('[data-chat]').forEach(b=>b.addEventListener('click',()=>sendChat(b.dataset.chat)));
 // Social media planner
 function renderSocial(){const f=$('#socialFilter').value;const posts=(state.socialPosts||[]).filter(p=>f==='All'||p.status===f).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));$('#socialList').innerHTML=posts.map(p=>`<article class="social-post"><div class="row"><strong style="flex:1">${esc(p.title||'Untitled post')}</strong><span class="pill">${esc(p.status)}</span></div><div class="meta"><span>${esc(p.platform)}</span><span>${p.date?fmt(p.date):'No date'}</span></div><p>${esc(p.text)}</p><div class="row"><button type="button" class="secondary" data-social-copy="${p.id}">Copy</button><button type="button" class="danger" data-social-delete="${p.id}">Delete</button></div></article>`).join('');$('#socialEmpty').hidden=posts.length>0;}

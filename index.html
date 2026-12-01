@@ -1369,6 +1369,18 @@ function importScheduleRows(rows){
 }
 /* Smart admit-card reader: extract PDF text first, then OCR scanned pages locally. */
 if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+function parseAdmitExamRows(text){
+ const flat=String(text||"").replace(/\s+/g," ");
+ const re=/(20\d{2}-\d{2}-\d{2})\s+(Morning|Evening|Afternoon)\s+Slot\s+([A-Z0-9]{4,10})\s+THEORY\s+(\d{1,2}:\d{2}\s*(?:AM|PM))\s*[-–—]\s*(\d{1,2}:\d{2}\s*(?:AM|PM))/gi;
+ const rows=[];let m;
+ while((m=re.exec(flat))!==null){
+  const d=new Date(m[1]+"T12:00:00");if(isNaN(d)||d.toISOString().slice(0,10)!==m[1])continue;
+  const tm=m[4].match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);if(!tm)continue;
+  let h=Number(tm[1]),mi=Number(tm[2]);const ap=tm[3].toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;if(h>23||mi>59)continue;
+  rows.push({date:m[1],time:String(h).padStart(2,"0")+":"+String(mi).padStart(2,"0"),title:"Exam - "+m[3],description:m[3]+" · "+m[2]+" Slot · THEORY · "+m[4]+" - "+m[5]});
+ }
+ return rows;
+}
 function parseAdmitDate(text){
  const t=text.replace(/\s+/g," ");
  const patterns=[
@@ -1426,14 +1438,15 @@ $("#admitUploadSaveBtn").addEventListener("click",async()=>{
  const button=$("#admitUploadSaveBtn");button.disabled=true;preview.hidden=true;
  try{
   status.textContent="Scanning your admit card…";
-  const extracted=await readAdmitPdf(file,status),date=parseAdmitDate(extracted),time=parseAdmitTime(extracted),title=parseAdmitTitle(extracted,file.name);
+  const extracted=await readAdmitPdf(file,status),examRows=parseAdmitExamRows(extracted),date=examRows.length?examRows[0].date:parseAdmitDate(extracted),time=examRows.length?examRows[0].time:parseAdmitTime(extracted),title=parseAdmitTitle(extracted,file.name);
   if(!date)throw new Error("I couldn't confidently find an exam date. No event was added. Please check that the admit card clearly shows an exam date.");
   const fileId=String(userId)+"_admit_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),docDb=await openWorkHubFileDB();
   const record={id:fileId,userId,name:file.name,type:"PDF",size:file.size,addedAt:Date.now(),blob:file};
   await new Promise((resolve,reject)=>{const tx=docDb.transaction("documents","readwrite");tx.objectStore("documents").put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("Could not save the PDF."));});
-  const event={id:Date.now()+Math.floor(Math.random()*10000),title,date,time,description:"Automatically extracted from "+file.name,attachmentId:fileId,attachmentName:file.name};
-  event.ws=state.activeWs;scheduleAdmitReminders(event);state.events.push(event);scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);
-  $("#admitPdfFile").value="";preview.hidden=false;preview.textContent="Added: "+title+" · "+fmt(date)+(time?" · "+time:" · Exam time not detected")+". Reminders prepared for 7 days, 1 day and 2 hours before.";
+  const rowsToAdd=examRows.length?examRows:[{date,time,title,description:"Exam details extracted from admit card"}];let added=0;
+  rowsToAdd.forEach((row,index)=>{const duplicate=state.events.some(e=>e.ws===state.activeWs&&e.date===row.date&&(e.title||"").toLowerCase()===row.title.toLowerCase());if(duplicate)return;const event={id:Date.now()+index+Math.floor(Math.random()*10000),title:row.title,date:row.date,time:row.time||"",description:row.description+" · Imported from "+file.name,attachmentId:fileId,attachmentName:file.name,ws:state.activeWs};scheduleAdmitReminders(event);state.events.push(event);added++;});
+  if(!added)throw new Error("These exam events already exist in this workspace. No duplicates were added.");scheduleSelected=date;scheduleCursor=new Date(date+"T12:00:00");scheduleCursor.setDate(1);
+  $("#admitPdfFile").value="";preview.hidden=false;preview.textContent="Added "+added+" exam event(s): "+rowsToAdd.map(r=>r.title+" · "+fmt(r.date)+(r.time?" · "+r.time:"")).join("; ")+". Reminders prepared for 7 days, 1 day and 2 hours before each exam.";
   status.textContent="Admit card scanned and saved. Please check the calendar entry for accuracy.";
   save();render();requestAdmitNotificationPermission();
  }catch(err){status.textContent=err.message||"Could not read this admit card. Please try another PDF.";}

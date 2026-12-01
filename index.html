@@ -842,57 +842,95 @@ function toIsoDate(s) { if (!s) return ""; if (/^\d{4}-\d{2}-\d{2}$/.test(s)) re
 
 /* ---------- storage ---------- */
 const docPath = () => "users/" + userId + "/workspace/main";
-let dirty = false;
+let dirty = false, cloudRevision = 0, cloudSyncBlocked = false;
+const syncClientId = "wh-" + Math.random().toString(36).slice(2,10);
+function setSyncMessage(message, warning=false) {
+  const el=document.getElementById("settingsMessage");
+  if(el){el.textContent=message;el.style.color=warning?"#b45309":"";}
+}
 function save() {
   dirty = true;
-  if (!loaded) return;
+  if (!loaded || !userId) return;
   clearTimeout(saveTimer);
+  const localPayload={...state,_localMeta:{updatedAt:Date.now(),baseRevision:cloudRevision}};
+  try { localStorage.setItem("taskmgr_" + userId, JSON.stringify(localPayload)); }
+  catch(e) { setSyncMessage("Browser storage is full. Download a backup before continuing.",true); }
+  if(cloudSyncBlocked){setSyncMessage("Your latest changes are saved in this browser, but cloud sync is paused because another tab or device changed the data. Download a backup before reloading.",true);return;}
   saveTimer = setTimeout(async () => {
-    try { localStorage.setItem("taskmgr_" + userId, JSON.stringify(state)); } catch (e) {}
-    if (db) { try { await db.doc(docPath()).set(state); } catch (e) { console.error("Could not save private workspace:", e); } }
-  }, 400);
+    if(!db)return;
+    const baseRevision=cloudRevision, payload=JSON.parse(JSON.stringify(state));
+    let committedRevision=baseRevision;
+    try {
+      await db.runTransaction(async tx=>{
+        const ref=db.doc(docPath()),snap=await tx.get(ref);
+        const remote=snap.exists?snap.data():null;
+        const remoteRevision=Number(remote&&remote._sync&&remote._sync.revision||0);
+        if(remoteRevision!==baseRevision)throw new Error("WORKHUB_SYNC_CONFLICT");
+        committedRevision=remoteRevision+1;
+        payload._sync={revision:committedRevision,updatedAt:Date.now(),clientId:syncClientId};
+        tx.set(ref,payload);
+      });
+      cloudRevision=committedRevision;
+      setSyncMessage("All changes saved securely to your Firebase workspace.");
+    } catch(e) {
+      console.error("WorkHub cloud sync needs attention:",e);
+      if(e&&e.message==="WORKHUB_SYNC_CONFLICT"){
+        cloudSyncBlocked=true;
+        setSyncMessage("Sync paused to protect your data: this workspace changed in another tab or device. Your latest changes remain saved in this browser. Download a backup before reloading.",true);
+      } else setSyncMessage("Cloud sync is temporarily unavailable. Your latest changes remain saved in this browser; check your connection and Firebase rules.",true);
+    }
+  },500);
 }
 async function load() {
   if (!userId || !db) return;
-  loaded = false;
-  dirty = false;
-  state = { workspaces: [{ id: "w1", name: "Work" }, { id: "w2", name: "Home" }], tasks: [], activeWs: "w1", news: [], suggestions: [], events: [], socialPosts: [] };
+  loaded = false; dirty = false; cloudSyncBlocked=false; cloudRevision=0;
+  state = { workspaces: [{ id: "w1", name: "Work" }, { id: "w2", name: "Home" }], tasks: [], activeWs: "w1", news: [], messages: [], suggestions: [], events: [], socialPosts: [] };
+  let local=null;
   try {
-    let saved = localStorage.getItem("taskmgr_" + userId);
-    // One-time migration: preserve the previous single-owner browser data for the original owner only.
-    if (!saved && window.currentWorkHubUser && window.currentWorkHubUser.email === "ishikaaggwork07@gmail.com") {
-      const legacy = localStorage.getItem("taskmgr");
-      if (legacy) { saved = legacy; localStorage.setItem("taskmgr_" + userId, legacy); }
+    let saved=localStorage.getItem("taskmgr_"+userId);
+    if(!saved&&window.currentWorkHubUser&&(window.currentWorkHubUser.email||"").toLowerCase()==="ishikaaggwork07@gmail.com"){
+      const legacy=localStorage.getItem("taskmgr");
+      if(legacy){saved=legacy;localStorage.setItem("taskmgr_"+userId,legacy);}
     }
-    const local = JSON.parse(saved || "null");
-    if (local && Array.isArray(local.workspaces)) state = local;
-  } catch (e) {}
+    local=JSON.parse(saved||"null");
+    if(local&&Array.isArray(local.workspaces))state=local;
+  }catch(e){console.warn("Could not read local WorkHub backup:",e);}
+  let restoreLocal=false, cloudAvailable=false;
   try {
-    const got = await db.doc(docPath()).get();
-    if (got.exists) {
-      const data = got.data();
-      if (data && Array.isArray(data.workspaces)) state = data;
-    } else {
-      await db.doc(docPath()).set(state);
+    const got=await db.doc(docPath()).get();
+    if(got.exists){
+      const data=got.data()||{},meta=data._sync||{};
+      cloudRevision=Number(meta.revision||0);cloudAvailable=true;
+      const localMeta=local&&local._localMeta;
+      const localUpdated=Number(localMeta&&localMeta.updatedAt||0),cloudUpdated=Number(meta.updatedAt||0);
+      if(local&&Array.isArray(local.workspaces)&&localUpdated>cloudUpdated&&Number(localMeta.baseRevision||0)===cloudRevision){
+        state=local;restoreLocal=true;
+      }else{
+        if(local&&Array.isArray(local.workspaces)&&JSON.stringify((({ _localMeta,...x })=>x)(local))!==JSON.stringify((({ _sync,...x })=>x)(data))){
+          try{localStorage.setItem("taskmgr_"+userId+"_recovery_"+Date.now(),JSON.stringify({savedAt:new Date().toISOString(),data:local}));}catch(e){}
+          setSyncMessage("A different local copy was found and preserved as a recovery backup. The latest cloud copy has been opened.",true);
+        }
+        state=data;delete state._sync;
+      }
+    }else{
+      cloudRevision=0;cloudAvailable=true;
+      if(local&&Array.isArray(local.workspaces)){state=local;restoreLocal=true;}
+      const initial=JSON.parse(JSON.stringify(state));initial._sync={revision:0,updatedAt:Date.now(),clientId:syncClientId};
+      await db.doc(docPath()).set(initial);
     }
-  } catch (e) {
-    console.error("Private cloud storage is not ready. Check Firestore setup and security rules.", e);
-    const msg = document.getElementById("settingsMessage");
-    if (msg) msg.textContent = "Cloud sync is not available yet. Your changes are saved only in this browser until Firestore is configured.";
+  }catch(e){
+    console.error("Private cloud storage is not ready:",e);
+    setSyncMessage("Cloud sync is unavailable. Your data is still available in this browser; download a backup before changing devices.",true);
   }
+  delete state._localMeta;delete state._sync;
   try { sampleFn = await claude.use("sample"); } catch (e) {}
-  if (!state.workspaces.length) state.workspaces = [{ id: "w1", name: "Work" }];
+  if (!Array.isArray(state.workspaces)||!state.workspaces.length) state.workspaces = [{ id: "w1", name: "Work" }];
   if (!state.workspaces.some(w => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
-  if (!Array.isArray(state.tasks)) state.tasks = [];
-  if (!Array.isArray(state.news)) state.news = [];
-  if (!Array.isArray(state.messages)) state.messages = [];
-  if (!Array.isArray(state.suggestions)) state.suggestions = [];
-  if (!Array.isArray(state.events)) state.events = [];
-  if (!Array.isArray(state.socialPosts)) state.socialPosts = [];
+  ["tasks","news","messages","suggestions","events","socialPosts"].forEach(k=>{if(!Array.isArray(state[k]))state[k]=[];});
   loaded = true;
+  if(restoreLocal&&cloudAvailable){setSyncMessage("Recovered newer local changes. Syncing them safely to your cloud workspace.");save();}
   if (!sampleFn) $("#aiOut").textContent = "Built-in workspace assistant is ready. Connect a compatible AI runtime for generative answers.";
-  render();
-  renderSocial();
+  render(); renderSocial();
 }
 
 /* ---------- tasks ---------- */
@@ -900,18 +938,20 @@ function addTask(title, priority, due, ws = state.activeWs) {
   state.tasks.push({ id: nextId++, ws, title: title.slice(0, 200), priority, due: due || "", done: false });
 }
 function importRows(rows) {
-  if (rows.length < 2) return 0;
-  const headers = rows[0].map(h => h.trim().toLowerCase().replace(/[\s_-]/g, ""));
-  const col = names => headers.findIndex(h => names.includes(h));
-  const iTitle = col(["title", "task", "name"]), iPri = col(["priority"]), iDue = col(["duedate", "due", "date"]);
-  if (iTitle === -1) return 0;
-  let count = 0;
-  rows.slice(1).forEach(r => {
-    const title = (r[iTitle] || "").trim();
-    if (!title) return;
-    const p = iPri === -1 ? "" : (r[iPri] || "").trim().toLowerCase();
-    addTask(title, ["low", "medium", "high"].includes(p) ? p : "medium", iDue === -1 ? "" : toIsoDate((r[iDue] || "").trim()));
-    count++;
+  if(!Array.isArray(rows)||rows.length<2)return 0;
+  const norm=v=>String(v??"").trim().toLowerCase().replace(/[\s_-]/g,"");
+  const headerIndex=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","task","name","activity","action","todo"].includes(v));});
+  if(headerIndex<0)return 0;
+  const headers=(rows[headerIndex]||[]).map(norm),col=names=>headers.findIndex(h=>names.includes(h));
+  const iTitle=col(["title","task","name","activity","action","todo"]),iPri=col(["priority","importance"]),iDue=col(["duedate","due","deadline","date","targetdate"]);
+  let count=0;
+  rows.slice(headerIndex+1).forEach(r=>{
+    const title=String(r[iTitle]??"").trim();if(!title)return;
+    const rawPriority=iPri<0?"":String(r[iPri]??"").trim().toLowerCase();
+    const rawDate=iDue<0?"":r[iDue],due=rawDate instanceof Date||typeof rawDate==="number"?siDate(rawDate):siDate(String(rawDate??"").trim());
+    const priority=["low","medium","high"].includes(rawPriority)?rawPriority:"medium";
+    const duplicate=state.tasks.some(t=>t.ws===state.activeWs&&(t.title||"").trim().toLowerCase()===title.toLowerCase()&&(t.due||"")===(due||""));
+    if(!duplicate){addTask(title.slice(0,200),priority,due);count++;}
   });
   return count;
 }
@@ -929,19 +969,20 @@ function parseCsv(text) {
   return rows.filter(r => r.some(v => v.trim() !== ""));
 }
 function handleFile(file) {
-  const isExcel = /\.(xlsx|xls)$/i.test(file.name);
-  const reader = new FileReader();
-  reader.onload = () => {
+  const isExcel=/\.(xlsx|xls)$/i.test(file.name),reader=new FileReader();
+  reader.onload=()=>{
     let msg;
-    try {
-      let text = String(reader.result).replace(/^\uFEFF/, "");
-      if (isExcel) { const wb = XLSX.read(reader.result, { type: "array" }); text = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]); }
-      const n = importRows(parseCsv(text));
-      msg = "Imported " + n + " task" + (n === 1 ? "" : "s") + ".";
-    } catch (e) { msg = "Could not read that file. Check that it is a valid CSV or Excel file."; }
-    $("#importMsg").textContent = msg; $("#importFile").value = ""; save(); render();
+    try{
+      let count=0;
+      if(isExcel){
+        const wb=XLSX.read(reader.result,{type:"array",cellDates:true});
+        wb.SheetNames.forEach(name=>{count+=importRows(XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:""}));});
+      }else count=importRows(parseCsv(String(reader.result).replace(/^\uFEFF/,"")));
+      msg="Imported "+count+" new task"+(count===1?"":"s")+" from "+(isExcel?"all worksheets":"the file")+". Duplicate rows were skipped.";
+    }catch(e){console.error(e);msg="Could not read that file. Check that it is a valid CSV or Excel file.";}
+    $("#importMsg").textContent=msg;$("#importFile").value="";if(count)save();render();
   };
-  if (isExcel) reader.readAsArrayBuffer(file); else reader.readAsText(file);
+  if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);
 }
 function importPasted() {
   const text = $("#pasteArea").value.trim();
@@ -1329,12 +1370,19 @@ function parseAdmitDate(text){
   /(?:exam(?:ination)?\s*date|date\s*of\s*exam|test\s*date|paper\s*date)\s*[:：-]?\s*(\d{4}-\d{2}-\d{2})/i
  ];
  let raw="";for(const p of patterns){const m=t.match(p);if(m){raw=m[1];break;}}
- if(!raw){const m=t.match(/\b(\d{1,2}[\/-]\d{1,2}[\/-]\d{4})\b/);if(m)raw=m[1];}
  if(!raw)return "";
  let d;
  if(/^\d{4}-/.test(raw))d=new Date(raw+"T12:00:00");
  else if(/[A-Za-z]/.test(raw))d=new Date(raw+" 12:00:00");
- else{const p=raw.split(/[\/-]/).map(Number);let day=p[0],month=p[1],year=p[2];if(year<100)year+=2000;if(month>12&&day<=12){const x=day;day=month;month=x;}d=new Date(year,month-1,day,12);}
+ else{
+  const p=raw.split(/[\/-]/).map(Number);let day=p[0],month=p[1],year=p[2];
+  if(year<100)year+=2000;
+  if(day<=12&&month<=12){/* Use Indian DD/MM/YYYY convention for ambiguous dates. */}
+  else if(month>12&&day<=12){const x=day;day=month;month=x;}
+  if(month<1||month>12||day<1||day>31)return "";
+  d=new Date(year,month-1,day,12);
+  if(d.getFullYear()!==year||d.getMonth()!==month-1||d.getDate()!==day)return "";
+ }
  if(!d||isNaN(d)||d.getFullYear()<2020||d.getFullYear()>2100)return "";
  return toIsoDate(d);
 }
@@ -1680,6 +1728,7 @@ renderSocial();
       document.querySelectorAll(".tab").forEach(tab => { tab.hidden = false; });
       window.currentWorkHubUser = null;
       window.workHubFirestore = null;
+      loaded=false;cloudRevision=0;cloudSyncBlocked=false;clearTimeout(saveTimer);userId=null;db=null;
       return;
     }
     window.currentWorkHubUser = user;

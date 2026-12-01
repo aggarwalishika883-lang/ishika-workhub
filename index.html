@@ -1169,6 +1169,7 @@ function renderNewsCategoryLinks() {
 }
 function renderNews() {
   renderNewsCalendar();
+  const liveFeed=$("#liveNewsFeed");if(liveFeed&&!liveFeed.dataset.loaded){liveFeed.dataset.loaded="1";loadLiveNews();}
   renderNewsCategoryLinks();
   const day = $("#newsDateFilter").value;
   const shown = [...state.news]

@@ -521,6 +521,7 @@ body[data-theme="dark"] .stat{background:#1a2033}
     <button class="tab active" data-tab="dashboard">Dashboard</button>
     <button class="tab" data-tab="chatbot">Chatbot</button>
     <button class="tab" data-tab="messages">Messages</button>
+    <button class="tab" data-tab="files">My Files</button>
     <button class="tab" data-tab="workspaces">Workspaces</button>
     <button class="tab" data-tab="news">News</button>
     <button class="tab" data-tab="blogs">My Blogs</button>
@@ -669,6 +670,17 @@ body[data-theme="dark"] .stat{background:#1a2033}
     <div class="card"><h2>Write a message</h2><div class="grid-add" style="grid-template-columns:1fr 1fr"><input id="messageFrom" maxlength="100" placeholder="From / sender (optional)"><input id="messageSubject" maxlength="160" placeholder="Subject"><textarea id="messageBody" rows="3" placeholder="Write your message or reminder..." style="grid-column:1/-1"></textarea></div><div class="row" style="margin-top:10px"><button type="button" id="messageAddBtn">Save message</button><span class="muted" id="messageStatus" aria-live="polite"></span></div></div>
     <div class="card"><div class="card-heading"><div><h2>My inbox</h2><p class="muted">Messages saved in this account private workspace.</p></div><span class="pill" id="messageCount">0 messages</span></div><div id="messageList" class="stack"></div><div class="empty" id="messageEmpty">Your inbox is empty. Add a note or reminder above.</div></div>
     <div class="notice">This is an internal WorkHub inbox. It does not automatically import Gmail, SMS or WhatsApp conversations.</div>
+  </section>
+  <section id="view-files" hidden>
+    <div class="page-heading"><div><span class="eyebrow">YOUR DOCUMENT LIBRARY</span><h1>My Files</h1><p class="section-intro">Upload and organise your PDFs, Word documents, PowerPoint presentations, CSVs and Excel sheets.</p></div></div>
+    <div class="card">
+      <h2>Upload documents</h2>
+      <p class="muted">Supported: PDF, DOC, DOCX, PPT, PPTX, CSV, XLS and XLSX. Maximum 20 MB per file.</p>
+      <div class="row"><input type="file" id="documentUpload" accept=".pdf,.doc,.docx,.ppt,.pptx,.csv,.xls,.xlsx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple><button type="button" id="documentUploadBtn">Upload selected files</button></div>
+      <p id="documentUploadStatus" class="muted" aria-live="polite">Choose one or more files to add them to your library.</p>
+    </div>
+    <div class="card"><div class="card-heading"><div><h2>My document library</h2><p class="muted">Open, download or remove your uploaded files.</p></div><span class="pill" id="documentCount">0 files</span></div><div id="documentList" class="stack"></div><div class="empty" id="documentEmpty">No files uploaded yet.</div></div>
+    <div class="notice">Files are stored in this browser on this device, separately for each signed-in WorkHub account. They are not uploaded to Firebase cloud storage and will not automatically appear on another device. Keep your original files backed up.</div>
   </section>
   <section id="view-news" hidden>
     <div class="page-heading"><div><span class="eyebrow">NEWS & CURRENT AFFAIRS</span><h1>News Centre</h1><p class="section-intro">Choose a date, explore every category, and open current coverage from trusted news sources.</p></div></div>
@@ -984,6 +996,68 @@ function editRow(t) {
     <button data-act="save" data-id="${t.id}">Save</button><button class="secondary" data-act="cancel">Cancel</button>
   </div></li>`;
 }
+/* ---------- private local document library ---------- */
+let documentDbPromise;
+function openWorkHubFileDB(){
+ if(!("indexedDB" in window))return Promise.reject(new Error("This browser does not support local file storage."));
+ if(documentDbPromise)return documentDbPromise;
+ documentDbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open("IshikaWorkHubDocuments",1);
+  req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains("documents"))db.createObjectStore("documents",{keyPath:"id"});};
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error("Could not open document storage."));
+ });
+ return documentDbPromise;
+}
+async function documentStore(mode,work){
+ const db=await openWorkHubFileDB();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("documents",mode),store=tx.objectStore("documents");
+  let result;try{result=work(store);}catch(e){reject(e);return;}
+  tx.oncomplete=()=>resolve(result&&result.result!==undefined?result.result:result);
+  tx.onerror=()=>reject(tx.error||new Error("Document storage failed."));
+ });
+}
+async function renderFiles(){
+ const list=$("#documentList");if(!list)return;
+ if(!userId){list.innerHTML="";return;}
+ try{
+  const db=await openWorkHubFileDB(),records=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});
+  const mine=records.filter(f=>f.userId===userId).sort((a,b)=>b.addedAt-a.addedAt);
+  $("#documentCount").textContent=mine.length+" file"+(mine.length===1?"":"s");$("#documentEmpty").hidden=mine.length>0;
+  list.innerHTML=mine.map(f=>'<article class="social-post" style="padding:14px"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap"><div><strong>'+esc(f.name)+'</strong><div class="meta"><span>'+esc(f.type||"Document")+'</span><span>'+((f.size/1024/1024).toFixed(2))+' MB</span><span>'+new Date(f.addedAt).toLocaleDateString()+'</span></div></div><div class="row"><button type="button" class="secondary" data-file-open="'+esc(f.id)+'">Open</button><button type="button" class="secondary" data-file-download="'+esc(f.id)+'">Download</button><button type="button" class="danger" data-file-delete="'+esc(f.id)+'">Delete</button></div></div></article>').join("");
+ }catch(e){$("#documentUploadStatus").textContent=e.message||"Document storage is unavailable in this browser.";}
+}
+const allowedDocumentExtensions=["pdf","doc","docx","ppt","pptx","csv","xls","xlsx"];
+$("#documentUploadBtn").addEventListener("click",async()=>{
+ const picker=$("#documentUpload"),files=Array.from(picker.files||[]),status=$("#documentUploadStatus");
+ if(!files.length){status.textContent="Choose at least one file first.";return;}
+ status.textContent="Saving files…";
+ try{
+  const db=await openWorkHubFileDB();let added=0;
+  for(const file of files){
+   const ext=(file.name.split(".").pop()||"").toLowerCase();
+   if(!allowedDocumentExtensions.includes(ext)){status.textContent="Skipped unsupported file: "+file.name;continue;}
+   if(file.size>20*1024*1024){status.textContent="Skipped "+file.name+": file is larger than 20 MB.";continue;}
+   const record={id:String(userId)+"_"+Date.now()+"_"+Math.random().toString(36).slice(2,8),userId,name:file.name,type:ext.toUpperCase(),size:file.size,addedAt:Date.now(),blob:file};
+   await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").put(record);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+   added++;
+  }
+  picker.value="";status.textContent=added+" file"+(added===1?"":"s")+" saved in this browser.";await renderFiles();
+ }catch(e){status.textContent="Could not save files: "+(e.message||"browser storage error");}
+});
+$("#documentList").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-file-open],[data-file-download],[data-file-delete]");if(!b)return;
+ try{
+  const db=await openWorkHubFileDB(),id=b.dataset.fileOpen||b.dataset.fileDownload||b.dataset.fileDelete;
+  const rec=await new Promise((resolve,reject)=>{const req=db.transaction("documents","readonly").objectStore("documents").get(id);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  if(!rec||rec.userId!==userId)return;
+  if(b.dataset.fileDelete!==undefined){await new Promise((resolve,reject)=>{const tx=db.transaction("documents","readwrite");tx.objectStore("documents").delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});await renderFiles();return;}
+  const url=URL.createObjectURL(rec.blob),a=document.createElement("a");a.href=url;
+  if(b.dataset.fileDownload!==undefined){a.download=rec.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+  else{a.target="_blank";a.rel="noopener";a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+ }catch(err){$("#documentUploadStatus").textContent="Could not open that file. "+(err.message||"");}
+});
+
 function renderMessages(){
  const list=$("#messageList"); if(!list)return;
  const items=[...(state.messages||[])].sort((a,b)=>b.id-a.id);
@@ -1091,6 +1165,7 @@ $("#adminUsers").addEventListener("click",e=>{
 function render() {
   renderDashboard();
   renderMessages();
+  renderFiles();
   renderWorkspaces();
   renderNews();
   renderSuggestions();
@@ -1221,7 +1296,7 @@ function askAI(instruction) {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   if (!workHubIsOwner && (btn.dataset.tab === "admin" || MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab))) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
-  ["dashboard", "chatbot", "messages", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
+  ["dashboard", "chatbot", "messages", "files", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
   document.body.dataset.view = btn.dataset.tab;
   render();
 }));

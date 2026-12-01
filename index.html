@@ -520,6 +520,7 @@ body[data-theme="dark"] .stat{background:#1a2033}
   <nav class="tabs">
     <button class="tab active" data-tab="dashboard">Dashboard</button>
     <button class="tab" data-tab="chatbot">Chatbot</button>
+    <button class="tab" data-tab="messages">Messages</button>
     <button class="tab" data-tab="workspaces">Workspaces</button>
     <button class="tab" data-tab="news">News</button>
     <button class="tab" data-tab="blogs">My Blogs</button>
@@ -663,6 +664,12 @@ body[data-theme="dark"] .stat{background:#1a2033}
     <div class="card"><div class="news-calendar-head"><div><span class="eyebrow">YOUR PLAN</span><h2 style="margin:5px 0 0">Selected day agenda</h2></div><span class="muted">Events and open task deadlines</span></div><ul class="tasks" id="calList"></ul><div class="empty" id="calEmpty" hidden>Nothing scheduled for this date. Add an event above.</div></div>
     <div class="card"><h2>Upcoming schedule</h2><div class="muted" style="margin-bottom:10px">Your next events and open tasks, in date order.</div><ul class="tasks" id="calUpcoming"></ul><div class="empty" id="calUpcomingEmpty" hidden>No upcoming items.</div></div>
   </section>
+  <section id="view-messages" hidden>
+    <div class="page-heading"><div><span class="eyebrow">PERSONAL INBOX</span><h1>Messages</h1><p class="section-intro">Keep personal notes, reminders and messages together in your private WorkHub inbox.</p></div></div>
+    <div class="card"><h2>Write a message</h2><div class="grid-add" style="grid-template-columns:1fr 1fr"><input id="messageFrom" maxlength="100" placeholder="From / sender (optional)"><input id="messageSubject" maxlength="160" placeholder="Subject"><textarea id="messageBody" rows="3" placeholder="Write your message or reminder..." style="grid-column:1/-1"></textarea></div><div class="row" style="margin-top:10px"><button type="button" id="messageAddBtn">Save message</button><span class="muted" id="messageStatus" aria-live="polite"></span></div></div>
+    <div class="card"><div class="card-heading"><div><h2>My inbox</h2><p class="muted">Messages saved in this account private workspace.</p></div><span class="pill" id="messageCount">0 messages</span></div><div id="messageList" class="stack"></div><div class="empty" id="messageEmpty">Your inbox is empty. Add a note or reminder above.</div></div>
+    <div class="notice">This is an internal WorkHub inbox. It does not automatically import Gmail, SMS or WhatsApp conversations.</div>
+  </section>
   <section id="view-news" hidden>
     <div class="page-heading"><div><span class="eyebrow">NEWS & CURRENT AFFAIRS</span><h1>News Centre</h1><p class="section-intro">Choose a date, explore every category, and open current coverage from trusted news sources.</p></div></div>
     <div class="card">
@@ -792,7 +799,7 @@ const PRI = { high: 0, medium: 1, low: 2 };
   if(backup) backup.addEventListener("click",()=>{try{const payload={app:"Ishika WorkHub",exportedAt:new Date().toISOString(),data:state};const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Ishika-WorkHub-backup-"+today()+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);}catch(e){alert("Could not export your backup in this browser.");}});
 })();
 
-let state = { workspaces: [{ id: "w1", name: "Work" }, { id: "w2", name: "Home" }], tasks: [], activeWs: "w1", news: [], suggestions: [], events: [], socialPosts: [] };
+let state = { workspaces: [{ id: "w1", name: "Work" }, { id: "w2", name: "Home" }], tasks: [], activeWs: "w1", news: [], messages: [], suggestions: [], events: [], socialPosts: [] };
 let scheduleCursor = new Date(); scheduleCursor.setDate(1);
 let scheduleSelected = today();
 let filter = "all", search = "", editingId = null, nextId = Date.now(), newsCat = "";
@@ -854,6 +861,7 @@ async function load() {
   if (!state.workspaces.some(w => w.id === state.activeWs)) state.activeWs = state.workspaces[0].id;
   if (!Array.isArray(state.tasks)) state.tasks = [];
   if (!Array.isArray(state.news)) state.news = [];
+  if (!Array.isArray(state.messages)) state.messages = [];
   if (!Array.isArray(state.suggestions)) state.suggestions = [];
   if (!Array.isArray(state.events)) state.events = [];
   if (!Array.isArray(state.socialPosts)) state.socialPosts = [];
@@ -954,6 +962,10 @@ function renderDashboard() {
     <div class="dashboard-grid lower-grid">
       <div class="card"><div class="card-heading"><div><h2>Workspace progress</h2><p class="muted">A snapshot of each area</p></div></div>${wsRows || '<div class="empty">Create a workspace to see progress here.</div>'}</div>
       <div class="card"><div class="card-heading"><div><h2>Upcoming deadlines</h2><p class="muted">What’s coming up next</p></div></div>${upcoming || '<div class="empty">No upcoming due dates. Enjoy the breathing room!</div>'}</div>
+    </div>
+    <div class="dashboard-grid lower-grid">
+      <div class="card"><div class="card-heading"><div><h2>Messages</h2><p class="muted">Your personal inbox</p></div><button type="button" class="secondary" data-open-tab="messages">Open inbox</button></div>${state.messages.slice().sort((a,b)=>b.id-a.id).slice(0,3).map(m=>`<div class="prow"><span><b>${esc(m.subject||"No subject")}</b><small class="muted" style="display:block">${esc(m.from||"Personal note")}</small></span><span class="muted">${esc(m.date||"")}</span></div>`).join("")||"<div class=empty>No messages yet. Add a note in your inbox.</div>"}</div>
+      <div class="card"><div class="card-heading"><div><h2>Latest news topics</h2><span class="chart-tag">LIVE SEARCH</span></div><button type="button" class="secondary" data-open-tab="news">News Centre</button></div><div class="news-category-grid">${["India","World","Technology","Business","Education","Entertainment"].map(c=>`<a class="news-category-link" href="https://news.google.com/search?q=${encodeURIComponent(c)}&hl=en-IN&gl=IN&ceid=IN%3Aen" target="_blank" rel="noopener noreferrer"><span>${c}</span><span>↗</span></a>`).join("")}</div><p class="muted" style="margin-top:10px">Open a topic to see current headlines from Google News.</p></div>
     </div>`;
 }
 function taskRow(t) {
@@ -972,6 +984,17 @@ function editRow(t) {
     <button data-act="save" data-id="${t.id}">Save</button><button class="secondary" data-act="cancel">Cancel</button>
   </div></li>`;
 }
+function renderMessages(){
+ const list=$("#messageList"); if(!list)return;
+ const items=[...(state.messages||[])].sort((a,b)=>b.id-a.id);
+ $("#messageCount").textContent=items.length+" message"+(items.length===1?"":"s");
+ $("#messageEmpty").hidden=items.length>0;
+ list.innerHTML=items.map(m=>`<article class="social-post" style="padding:14px"><div class="row" style="justify-content:space-between;align-items:center"><strong>${esc(m.subject||"No subject")}</strong><span class="pill">${m.read?"Read":"Unread"}</span></div><div class="meta"><span>${esc(m.from||"Personal note")}</span><span>${esc(m.date||"")}</span></div><p style="white-space:pre-wrap;margin:10px 0">${esc(m.body||"")}</p><div class="row"><button type="button" class="secondary" data-message-read="${m.id}">${m.read?"Mark unread":"Mark read"}</button><button type="button" class="danger" data-message-delete="${m.id}">Delete</button></div></article>`).join("");
+}
+$("#messageAddBtn").addEventListener("click",()=>{const subject=$("#messageSubject").value.trim(),body=$("#messageBody").value.trim();if(!subject&&!body){$("#messageStatus").textContent="Write a subject or message first.";return;}state.messages.push({id:Date.now(),from:$("#messageFrom").value.trim().slice(0,100),subject:subject.slice(0,160),body:body.slice(0,4000),date:today(),read:false});$("#messageFrom").value="";$("#messageSubject").value="";$("#messageBody").value="";$("#messageStatus").textContent="Message saved to your private inbox.";save();render();});
+$("#messageList").addEventListener("click",e=>{const read=e.target.closest("[data-message-read]"),del=e.target.closest("[data-message-delete]");if(read){const m=state.messages.find(x=>String(x.id)===read.dataset.messageRead);if(m)m.read=!m.read;}if(del)state.messages=state.messages.filter(x=>String(x.id)!==del.dataset.messageDelete);save();render();});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-open-tab]");if(!b)return;const tab=document.querySelector('.tab[data-tab="'+b.dataset.openTab+'"]');if(tab)tab.click();});
+
 function renderWorkspaces() {
   $("#wsSelect").innerHTML = state.workspaces.map(w => `<option value="${esc(w.id)}" ${w.id === state.activeWs ? "selected" : ""}>${esc(w.name)}</option>`).join("");
   const inWs = state.tasks.filter(t => t.ws === state.activeWs);
@@ -1067,6 +1090,7 @@ $("#adminUsers").addEventListener("click",e=>{
 
 function render() {
   renderDashboard();
+  renderMessages();
   renderWorkspaces();
   renderNews();
   renderSuggestions();
@@ -1197,7 +1221,7 @@ function askAI(instruction) {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   if (!workHubIsOwner && (btn.dataset.tab === "admin" || MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab))) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
-  ["dashboard", "chatbot", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
+  ["dashboard", "chatbot", "messages", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
   document.body.dataset.view = btn.dataset.tab;
   render();
 }));

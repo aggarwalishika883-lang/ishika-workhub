@@ -1880,16 +1880,19 @@ renderSocial();
     }
     updateBackendStatus("WorkHub backend: checking your Firebase sign-in…");
     try {
-      const idToken = await user.getIdToken();
+      // Force-refresh the Firebase ID token before sending it to the Worker.
+      const idToken = await user.getIdToken(true);
       const response = await fetch(WORKHUB_API_URL + "/api/me", {
         method: "GET",
         headers: { "Authorization": "Bearer " + idToken },
         cache: "no-store"
       });
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.authenticated || result.uid !== user.uid) {
-        updateBackendStatus("WorkHub backend verification failed. Your existing Firebase workspace remains available; social integrations are not enabled.", false);
-        console.warn("WorkHub backend verification failed:", result.error || response.status);
+        const reason = result.error || "Backend verification failed";
+        const httpStatus = result.status || response.status;
+        updateBackendStatus("WorkHub backend verification failed (" + httpStatus + "): " + reason + ". Your existing Firebase workspace remains available; social integrations are not enabled.", false);
+        console.warn("WorkHub backend verification failed:", { httpStatus, reason });
         return;
       }
       updateBackendStatus("WorkHub backend: online and your Firebase session was verified. Social platform accounts are still not connected.", true);

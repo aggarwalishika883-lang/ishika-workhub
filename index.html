@@ -637,6 +637,21 @@ body[data-theme="dark"] .stat{background:#1a2033}
       <div class="notice" style="margin-top:14px"><strong>Secure connection architecture</strong><br>Provider sign-in, token storage, webhook processing and inbox access must run through the Firebase backend. The current Meta webhook is only a receiving foundation; OAuth, normalized inbox storage, provider-specific message retrieval and reply endpoints still need to be implemented and deployed. Never put app secrets or access tokens in this website's HTML.</div>
       <div class="row" style="flex-wrap:wrap"><a class="secondary" style="text-decoration:none" href="https://github.com/aggarwalishika883-lang/ishika-workhub/blob/main/SOCIAL-INTEGRATIONS.md" target="_blank" rel="noopener noreferrer">View integration setup plan ↗</a><a class="secondary" style="text-decoration:none" href="https://console.firebase.google.com/project/ishika-workhub/overview" target="_blank" rel="noopener noreferrer">Open WorkHub Firebase ↗</a></div>
     </div>
+    <div class="card" id="instagram-personal-centre">
+      <div class="row" style="align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+        <div><div class="eyebrow">PERSONAL ACCOUNT</div><h2 style="margin:0">Instagram Personal Centre</h2><p class="section-intro">Keep @ishiagg12 as a Personal account. These secure shortcuts open Instagram directly; no account conversion or password sharing is required.</p></div>
+        <span class="pill">Personal · Manual access</span>
+      </div>
+      <div class="social-grid">
+        <a class="social-post" href="https://www.instagram.com/ishiagg12/" target="_blank" rel="noopener noreferrer" style="display:block;color:inherit;text-decoration:none">
+          <strong>My Instagram profile</strong><p class="muted">@ishiagg12</p><span class="pill">Open profile ↗</span>
+        </a>
+        <a class="social-post" href="https://www.instagram.com/direct/inbox/" target="_blank" rel="noopener noreferrer" style="display:block;color:inherit;text-decoration:none">
+          <strong>Instagram Direct inbox</strong><p class="muted">View messages and requests on Instagram</p><span class="pill">Open inbox ↗</span>
+        </a>
+      </div>
+      <div class="notice">Instagram's official messaging API does not provide inbox access for Personal accounts. WorkHub therefore opens your official Instagram inbox instead of claiming live message sync. Your account remains Personal.</div>
+    </div>
     <div class="card">
       <div class="row" style="align-items:center;justify-content:space-between"><div><h2 style="margin:0">Unified social inbox</h2><p class="section-intro">Messages and activity from authorized accounts will appear here after each provider integration is completed.</p></div><span class="pill">Awaiting account connections</span></div>
       <div class="social-sync-empty"><div style="font-size:2rem">✉</div><strong>No live social accounts connected yet</strong><p class="muted">Your six platform shortcuts are available above. This inbox will show real conversations only after provider authorization, approved API access, backend deployment and sync verification. You will be able to reply only on platforms and endpoints that grant messaging access.</p></div>

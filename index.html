@@ -624,6 +624,7 @@ body[data-theme="dark"] .stat{background:#1a2033}
     </div>
     <div class="card" id="social-connect-setup">
       <div class="page-heading"><div><div class="eyebrow">SOCIAL ACCOUNT INTEGRATIONS</div><h2>Connect all your social handles</h2><p class="section-intro">One place to manage Instagram, WhatsApp, Facebook, X, LinkedIn and YouTube connections. Each account uses its own official authorization.</p></div><span class="pill">6 platforms · setup required</span></div>
+      <div class="notice" id="socialBackendStatus" role="status" aria-live="polite" style="margin:12px 0">WorkHub backend: waiting for Firebase sign-in verification. Social accounts are not connected yet.</div>
       <div class="notice" style="margin:12px 0"><strong>Connection status is shown separately for every platform.</strong><br>Your quick links open the official websites, but they do not sign accounts into WorkHub or import private messages. No account will be marked Connected until its official authorization and data sync have been tested.</div>
       <div class="social-grid" id="socialProviderStatusGrid">
         <div class="social-post"><strong>Instagram</strong><p class="muted">Direct messages and supported messaging events.</p><span class="pill">Not connected · Professional account required</span><small>Switch Personal to Business or Creator, then configure Meta Instagram Login and messaging permissions.</small><a href="https://developers.facebook.com/apps/" target="_blank" rel="noopener noreferrer">Meta Developer Apps ↗</a></div>
@@ -1850,6 +1851,38 @@ renderSocial();
     document.body.dataset.view = "dashboard";
     window.scrollTo(0, 0);
   };
+  const WORKHUB_API_URL = "https://ishika-workhub-api.ishikaaggwork07.workers.dev";
+  const updateBackendStatus = (text, ok=false) => {
+    const el = document.getElementById("socialBackendStatus");
+    if (!el) return;
+    el.textContent = text;
+    el.style.borderColor = ok ? "#16a34a" : "";
+  };
+  const verifyWorkHubBackend = async user => {
+    if (!user) {
+      updateBackendStatus("WorkHub backend: sign in to verify your private session.");
+      return;
+    }
+    updateBackendStatus("WorkHub backend: checking your Firebase sign-in…");
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch(WORKHUB_API_URL + "/api/me", {
+        method: "GET",
+        headers: { "Authorization": "Bearer " + idToken },
+        cache: "no-store"
+      });
+      const result = await response.json();
+      if (!response.ok || !result.authenticated || result.uid !== user.uid) {
+        updateBackendStatus("WorkHub backend verification failed. Your existing Firebase workspace remains available; social integrations are not enabled.", false);
+        console.warn("WorkHub backend verification failed:", result.error || response.status);
+        return;
+      }
+      updateBackendStatus("WorkHub backend: online and your Firebase session was verified. Social platform accounts are still not connected.", true);
+    } catch (error) {
+      updateBackendStatus("WorkHub backend could not be reached. Your existing Firebase workspace remains unchanged.", false);
+      console.warn("WorkHub backend request failed:", error);
+    }
+  };
   const startUserSession = async user => {
     if (!user) {
       document.body.classList.remove("authenticated");
@@ -1858,11 +1891,13 @@ renderSocial();
       document.querySelectorAll(".tab").forEach(tab => { tab.hidden = false; });
       window.currentWorkHubUser = null;
       window.workHubFirestore = null;
+      verifyWorkHubBackend(null);
       loaded=false;cloudRevision=0;cloudSyncBlocked=false;clearTimeout(saveTimer);userId=null;db=null;
       return;
     }
     window.currentWorkHubUser = user;
     window.workHubFirestore = firestore;
+    verifyWorkHubBackend(user);
     document.body.classList.add("authenticated");
     message.textContent = "";
     showSettingsAccount(user);

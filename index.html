@@ -911,6 +911,103 @@ body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="da
 @media(prefers-reduced-motion:reduce){#view-dashboard{animation:none!important}}
 </style>
 
+
+<style id="workhub-enchanted-library-accent-2026">
+/* Original enchanted-library accent: subtle magical atmosphere, visual-only. */
+:root{
+  --wh-magic-gold:#d9bd83;
+  --wh-magic-cream:#fff8e9;
+  --wh-magic-plum:#241637;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(229,199,139,.14),transparent 23%),
+    radial-gradient(ellipse at 88% 20%,rgba(126,91,177,.18),transparent 30%),
+    radial-gradient(circle at 18% 22%,rgba(205,177,119,.12) 0 1px,transparent 2px),
+    radial-gradient(circle at 76% 12%,rgba(205,177,119,.16) 0 1px,transparent 2px),
+    radial-gradient(circle at 91% 66%,rgba(205,177,119,.13) 0 1px,transparent 2px),
+    linear-gradient(135deg,#f8f3ff 0%,#f4effa 55%,#fff9ef 100%);
+}
+.app-header{
+  border-color:rgba(220,193,137,.38)!important;
+  background:
+    radial-gradient(circle at 18% 25%,rgba(255,232,183,.85) 0 1px,transparent 2px),
+    radial-gradient(circle at 29% 73%,rgba(255,232,183,.65) 0 1px,transparent 2px),
+    radial-gradient(circle at 66% 18%,rgba(255,232,183,.8) 0 1px,transparent 2px),
+    radial-gradient(circle at 82% 66%,rgba(255,232,183,.7) 0 1px,transparent 2px),
+    radial-gradient(ellipse at 84% 12%,rgba(214,180,111,.28),transparent 30%),
+    linear-gradient(112deg,#171329 0%,#2b1b48 52%,#52356e 100%)!important;
+  box-shadow:0 24px 65px rgba(38,24,57,.25),inset 0 0 0 1px rgba(232,207,157,.10)!important;
+}
+.app-header .brand-mark{
+  color:#e6d0a1!important;text-shadow:0 0 18px rgba(225,192,125,.25);
+}
+.app-header .app-title{
+  font-family:Georgia,"Times New Roman",serif!important;
+  letter-spacing:.015em!important;
+}
+.app-header .app-sub{color:#e7dcef!important}
+.app-header:after{
+  content:"✧  ✦  ☾  ✦  ✧"!important;
+  color:rgba(236,211,157,.56)!important;
+  text-shadow:0 0 20px rgba(236,211,157,.28);
+  letter-spacing:.35em!important;
+}
+.workspace-shell>.tabs{
+  background:
+    radial-gradient(circle at 85% 8%,rgba(218,188,128,.12) 0 1px,transparent 2px),
+    linear-gradient(165deg,#19142b 0%,#281b40 55%,#3b2854 100%)!important;
+  border-color:rgba(218,188,128,.22)!important;
+}
+.workspace-shell>.tabs:before{
+  content:"✧  THE ENCHANTED WORKROOM"!important;
+  color:#ddc99f!important;
+  letter-spacing:.12em!important;
+}
+.workspace-shell>.tabs .tab.active{
+  background:linear-gradient(105deg,#8b65ba,#63488d)!important;
+  border-color:rgba(226,203,157,.38)!important;
+  box-shadow:0 8px 22px rgba(10,6,20,.3),inset 0 0 0 1px rgba(255,255,255,.07)!important;
+}
+.card,.stat,.blog-card,.social-post,.social-inbox-tile,.news-col{
+  border-color:rgba(175,145,94,.22)!important;
+  box-shadow:0 12px 34px rgba(58,39,70,.075),inset 0 1px 0 rgba(255,255,255,.68)!important;
+}
+.card h2,.page-heading h1{
+  font-family:Georgia,"Times New Roman",serif!important;
+  letter-spacing:.01em;
+}
+.eyebrow{
+  letter-spacing:.16em!important;
+}
+button:not(.secondary):not(.danger):not(.tab){
+  background:linear-gradient(135deg,#8b68b5,#68478f)!important;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--wh-magic-gold)!important;
+  outline-offset:3px!important;
+}
+body[data-theme="dark"]{
+  background:
+    radial-gradient(circle at 12% 14%,rgba(218,188,128,.12) 0 1px,transparent 2px),
+    radial-gradient(circle at 84% 24%,rgba(218,188,128,.14) 0 1px,transparent 2px),
+    radial-gradient(ellipse at 80% 0%,#39274e 0,transparent 35%),
+    linear-gradient(135deg,#100e1b,#1d172b 60%,#21182e)!important;
+}
+body[data-theme="dark"] .card,body[data-theme="dark"] .stat,
+body[data-theme="dark"] .blog-card,body[data-theme="dark"] .social-post,
+body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
+  border-color:rgba(218,188,128,.18)!important;
+}
+@media(prefers-reduced-motion:no-preference){
+  .app-header .brand-mark{animation:whMagicGlow 5s ease-in-out infinite alternate}
+  @keyframes whMagicGlow{
+    from{text-shadow:0 0 5px rgba(225,192,125,.12)}
+    to{text-shadow:0 0 17px rgba(225,192,125,.42)}
+  }
+}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

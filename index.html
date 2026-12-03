@@ -727,6 +727,58 @@ body{padding:0 clamp(16px,3vw,52px) 56px}
 }
 </style>
 
+
+<style id="workhub-deluxe-premium-2026">
+/* Deluxe visual layer: presentation only; existing app logic and data remain untouched. */
+:root{
+  --wh-deluxe-ink:#251b3d;--wh-deluxe-muted:#786e8d;--wh-deluxe-line:rgba(112,82,164,.15);
+  --wh-deluxe-glass:rgba(255,255,255,.78);--wh-deluxe-shadow:0 18px 50px rgba(63,39,102,.10);
+  --wh-deluxe-accent:#8b5cf6;--wh-deluxe-accent2:#c084fc;
+}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(ellipse at 8% 0%,rgba(216,180,254,.22),transparent 34%),
+    radial-gradient(ellipse at 95% 8%,rgba(196,181,253,.20),transparent 30%),
+    var(--bg,#f8f6fc);
+  color:var(--text,var(--wh-deluxe-ink));
+}
+h1,h2,h3{letter-spacing:-.035em}
+h1{font-weight:850}
+button,.btn,[role="button"]{transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+button:hover,.btn:hover{transform:translateY(-2px);filter:saturate(1.08)}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid rgba(167,139,250,.65);outline-offset:3px}
+:where(.card,.stat-card,.dashboard-card,.panel,.section-card,.widget,.module-card,.quick-action,.feature-card){
+  border:1px solid var(--wh-deluxe-line)!important;
+  border-radius:22px!important;
+  box-shadow:var(--wh-deluxe-shadow);
+  backdrop-filter:blur(14px);
+}
+:where(input,select,textarea){
+  border-radius:13px!important;
+  border-color:var(--wh-deluxe-line)!important;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+:where(input,select,textarea):focus{
+  border-color:var(--wh-deluxe-accent)!important;
+  box-shadow:0 0 0 4px rgba(139,92,246,.12)!important;
+  outline:none;
+}
+:where(nav a,.sidebar a,.top-nav a,.nav-link,.section-option,.menu-item){
+  border-radius:13px;
+  transition:background .2s ease,color .2s ease,transform .2s ease;
+}
+:where(nav a,.sidebar a,.top-nav a,.nav-link,.section-option,.menu-item):hover{transform:translateY(-1px)}
+:where(.active, .active-section, [aria-current="page"]){text-shadow:0 1px 12px rgba(139,92,246,.16)}
+img{max-width:100%}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(prefers-color-scheme:dark){
+  :root{--wh-deluxe-ink:#f1eaff;--wh-deluxe-muted:#b7a9cc;--wh-deluxe-line:rgba(196,181,253,.16);--wh-deluxe-glass:rgba(35,25,53,.78);--wh-deluxe-shadow:0 18px 50px rgba(0,0,0,.24)}
+}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

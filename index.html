@@ -1834,6 +1834,16 @@ if (spotifySearchForm) spotifySearchForm.addEventListener("submit", event => {
   if (query) window.open("https://open.spotify.com/search/" + encodeURIComponent(query), "_blank", "noopener,noreferrer");
 });
 const spotifyEmbedForm = document.getElementById("spotifyEmbedForm");
+// Load the user-provided playlist automatically whenever the Spotify section is opened.
+const spotifyDefaultPlaylist = "https://open.spotify.com/playlist/3kWtPC2ZbW3g06bPWDm7Mi";
+const spotifyDefaultInput = document.getElementById("spotifyLinkInput");
+const spotifyDefaultFrame = document.getElementById("spotifyPlayer");
+if (spotifyDefaultInput && spotifyDefaultFrame) {
+  spotifyDefaultInput.value = spotifyDefaultPlaylist;
+  spotifyDefaultFrame.src = "https://open.spotify.com/embed/playlist/3kWtPC2ZbW3g06bPWDm7Mi?utm_source=generator";
+  document.getElementById("spotifyPlayerWrap").hidden = false;
+  document.getElementById("spotifyStatus").textContent = "Your saved playlist is ready. Sign in to Spotify in the player if prompted.";
+}
 if (spotifyEmbedForm) spotifyEmbedForm.addEventListener("submit", event => {
   event.preventDefault();
   const raw = document.getElementById("spotifyLinkInput").value.trim();

@@ -562,6 +562,7 @@ body[data-theme="dark"] .stat{background:#1a2033}
     <button class="tab" data-tab="news">News</button>
     <button class="tab" data-tab="blogs">My Blogs</button>
     <button class="tab" data-tab="social">Social Media</button>
+    <button class="tab" data-tab="spotify">Spotify</button>
     <button class="tab" data-tab="calendar">Calendar</button>
     <button class="tab" data-tab="reports">Reports</button>
     <button class="tab" data-tab="assistant">AI Assistant</button>
@@ -741,6 +742,22 @@ body[data-theme="dark"] .stat{background:#1a2033}
       <div class="row" style="margin-top:8px"><button type="button" id="pasteBtn">Add pasted tasks</button><span class="muted" id="pasteMsg"></span></div>
       <div class="muted" style="margin-top:6px">Paste rows copied from Excel or Google Sheets, including the header row.</div>
     </div>
+  </section>
+
+  <section id="view-spotify" hidden>
+    <div class="page-heading"><div><div class="eyebrow">MUSIC & AUDIO</div><h1>Spotify Studio</h1><p class="section-intro">Find music, open Spotify and listen to playlists, albums or tracks inside WorkHub.</p></div><span class="pill">Spotify embeds</span></div>
+    <div class="card">
+      <div class="row" style="align-items:center;justify-content:space-between;gap:12px"><div><h2 style="margin:0">Discover music</h2><p class="section-intro">Search Spotify without leaving your workspace.</p></div><a class="primary-link" href="https://open.spotify.com/" target="_blank" rel="noopener noreferrer">Open Spotify ↗</a></div>
+      <form id="spotifySearchForm" class="row" style="margin-top:12px"><input id="spotifySearchInput" type="search" placeholder="Search songs, artists, albums or playlists" aria-label="Search Spotify" style="flex:1;min-width:220px" required><button type="submit">Search Spotify</button></form>
+    </div>
+    <div class="card">
+      <h2>Play a Spotify link</h2>
+      <p class="section-intro">Paste a Spotify track, album, playlist, artist, show or episode link below to load its official player.</p>
+      <form id="spotifyEmbedForm" class="row"><input id="spotifyLinkInput" type="url" placeholder="https://open.spotify.com/playlist/…" aria-label="Spotify link" style="flex:1;min-width:220px" required><button type="submit">Load player</button><button type="button" class="secondary" id="spotifyClear">Clear</button></form>
+      <p id="spotifyStatus" class="muted" role="status" aria-live="polite" style="margin-top:10px">No player loaded yet.</p>
+      <div id="spotifyPlayerWrap" style="margin-top:12px" hidden><iframe id="spotifyPlayer" title="Spotify player" style="border:0;border-radius:12px;width:100%;height:352px" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe></div>
+    </div>
+    <div class="notice">Spotify playback is provided by Spotify's official embedded player. Some playback features may require signing in to Spotify or a Premium plan. This adds Spotify listening and search shortcuts; it does not connect your Spotify account to WorkHub or import private account data.</div>
   </section>
 
   <section id="view-calendar" hidden>
@@ -1675,7 +1692,7 @@ function askAI(instruction) {
 document.querySelectorAll(".tab").forEach(btn => btn.addEventListener("click", () => {
   if (!workHubIsOwner && (btn.dataset.tab === "admin" || MEMBER_RESTRICTED_TABS.includes(btn.dataset.tab))) return;
   document.querySelectorAll(".tab").forEach(b => { b.classList.toggle("active", b === btn); if(b===btn)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current"); });
-  ["dashboard", "chatbot", "messages", "files", "import", "workspaces", "news", "blogs", "social", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
+  ["dashboard", "chatbot", "messages", "files", "import", "workspaces", "news", "blogs", "social", "spotify", "calendar", "reports", "assistant", "suggestions", "settings", "admin"].forEach(v => { const panel=$("#view-"+v); if(panel) panel.hidden = v !== btn.dataset.tab; });
   document.body.dataset.view = btn.dataset.tab;
   render();
 }));
@@ -1807,6 +1824,43 @@ if (blogSearch) blogSearch.addEventListener('input', () => {
   const q = blogSearch.value.trim().toLowerCase(); let visible = 0;
   document.querySelectorAll('[data-blog-card]').forEach(card => { const show = card.dataset.search.includes(q); card.hidden = !show; if(show) visible++; });
   document.getElementById('blogNoResults').hidden = visible > 0;
+});
+
+// Spotify search and official embed player. No credentials or access tokens are stored here.
+const spotifySearchForm = document.getElementById("spotifySearchForm");
+if (spotifySearchForm) spotifySearchForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const query = document.getElementById("spotifySearchInput").value.trim();
+  if (query) window.open("https://open.spotify.com/search/" + encodeURIComponent(query), "_blank", "noopener,noreferrer");
+});
+const spotifyEmbedForm = document.getElementById("spotifyEmbedForm");
+if (spotifyEmbedForm) spotifyEmbedForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const raw = document.getElementById("spotifyLinkInput").value.trim();
+  const status = document.getElementById("spotifyStatus");
+  let parsed;
+  try { parsed = new URL(raw); } catch (_) { status.textContent = "Please paste a valid Spotify link."; return; }
+  if (parsed.hostname !== "open.spotify.com" && parsed.hostname !== "www.open.spotify.com") {
+    status.textContent = "For safety, use a link from open.spotify.com."; return;
+  }
+  const parts = parsed.pathname.split("/").filter(Boolean);
+  if (parts[0] === "embed") parts.shift();
+  const type = parts[0], id = parts[1];
+  const allowed = ["track", "album", "playlist", "artist", "show", "episode"];
+  if (!allowed.includes(type) || !id || !/^[A-Za-z0-9]{10,64}$/.test(id)) {
+    status.textContent = "That Spotify link type is not supported. Use a track, album, playlist, artist, show or episode link."; return;
+  }
+  const frame = document.getElementById("spotifyPlayer");
+  frame.src = "https://open.spotify.com/embed/" + type + "/" + id + "?utm_source=generator";
+  document.getElementById("spotifyPlayerWrap").hidden = false;
+  status.textContent = "Spotify player loaded. Sign in to Spotify in the player if prompted.";
+});
+const spotifyClear = document.getElementById("spotifyClear");
+if (spotifyClear) spotifyClear.addEventListener("click", () => {
+  document.getElementById("spotifyLinkInput").value = "";
+  document.getElementById("spotifyPlayer").src = "about:blank";
+  document.getElementById("spotifyPlayerWrap").hidden = true;
+  document.getElementById("spotifyStatus").textContent = "Player cleared.";
 });
 
 window.addEventListener("pagehide", () => { if (loaded && userId) { try { localStorage.setItem("taskmgr_" + userId, JSON.stringify(state)); } catch (e) {} } });

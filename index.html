@@ -779,6 +779,138 @@ img{max-width:100%}
 }
 </style>
 
+
+<style id="workhub-luxury-creative-universe-2026">
+/* Luxury Creative Universe: visual-only redesign. Existing app markup, navigation,
+   Firebase authentication, workspace data and event handlers remain unchanged. */
+:root{
+  --wh-lilac:#c4b5fd;--wh-violet:#8b5cf6;--wh-deep:#21123f;
+  --wh-ink:#281b43;--wh-soft:#f7f2ff;--wh-gold:#f4cf86;
+}
+body{
+  background:
+    radial-gradient(ellipse at 82% 0%,rgba(197,160,255,.30),transparent 32%),
+    radial-gradient(ellipse at 4% 30%,rgba(230,201,255,.34),transparent 35%),
+    linear-gradient(135deg,#f7f2ff 0%,#f1edff 48%,#fff8fd 100%);
+}
+.app-header{
+  min-height:205px!important;position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(255,255,255,.24)!important;border-radius:28px!important;
+  background:
+    radial-gradient(circle at 82% 24%,rgba(255,255,255,.20) 0 2px,transparent 3px),
+    radial-gradient(circle at 72% 72%,rgba(255,255,255,.22) 0 1.5px,transparent 3px),
+    radial-gradient(ellipse at 88% 10%,rgba(194,160,255,.55),transparent 36%),
+    linear-gradient(112deg,#1c1237 0%,#34205e 48%,#7953c8 100%)!important;
+  box-shadow:0 24px 65px rgba(53,29,99,.22)!important;
+}
+.app-header:before{
+  content:"";position:absolute;z-index:-1;right:7%;top:-170px;width:360px;height:360px;
+  border:1px solid rgba(255,255,255,.24);border-radius:50%;
+  box-shadow:0 0 0 28px rgba(255,255,255,.045),0 0 0 65px rgba(255,255,255,.035),0 0 0 105px rgba(255,255,255,.025);
+}
+.app-header:after{
+  content:"✦  ✧  ♡";position:absolute;z-index:-1;right:8%;bottom:18px;
+  color:rgba(255,255,255,.34);font-size:clamp(2rem,5vw,4rem);letter-spacing:.5em;
+}
+.app-header .brand-mark{color:#eadfff;letter-spacing:.28em}
+.app-header .app-title{color:#fff;text-shadow:0 4px 24px rgba(0,0,0,.2)}
+.app-header .app-sub{color:#e9defe}
+.app-header .pill{background:rgba(255,255,255,.13)!important;color:#fff!important;border-color:rgba(255,255,255,.28)!important}
+.utility-bar{
+  border:1px solid rgba(155,122,211,.17)!important;border-radius:18px!important;
+  background:rgba(255,255,255,.78)!important;backdrop-filter:blur(20px);
+  box-shadow:0 12px 32px rgba(58,36,99,.08)!important;
+}
+.workspace-shell{
+  display:grid!important;grid-template-columns:236px minmax(0,1fr)!important;
+  align-items:start!important;gap:22px!important;
+}
+.workspace-shell>.tabs{
+  position:sticky!important;top:14px!important;display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;gap:6px!important;max-height:calc(100vh - 28px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;padding:13px!important;
+  border:1px solid rgba(255,255,255,.10)!important;border-radius:24px!important;
+  background:linear-gradient(165deg,#21123f 0%,#2d1953 55%,#43266e 100%)!important;
+  box-shadow:0 20px 48px rgba(38,19,71,.22)!important;
+}
+.workspace-shell>.tabs:before{
+  content:"✦  YOUR CREATIVE SPACE"!important;display:block!important;
+  padding:8px 10px 13px!important;color:#cbb8f3!important;
+  font-size:.62rem!important;letter-spacing:.16em!important;font-weight:850!important;
+}
+.workspace-shell>.tabs .tab{
+  display:flex!important;flex-direction:row!important;justify-content:flex-start!important;
+  align-items:center!important;gap:11px!important;min-height:43px!important;width:100%;
+  padding:10px 12px!important;border:1px solid transparent!important;border-radius:13px!important;
+  background:transparent!important;color:#eee5ff!important;text-align:left!important;
+  font-size:.83rem!important;font-weight:680!important;white-space:nowrap!important;
+}
+.workspace-shell>.tabs .tab:before{
+  display:inline-grid!important;place-items:center!important;flex:0 0 23px!important;
+  width:23px!important;height:23px!important;margin:0!important;font-size:1.05rem!important;
+}
+.workspace-shell>.tabs .tab:hover{
+  transform:translateX(3px)!important;background:rgba(255,255,255,.10)!important;
+  border-color:rgba(255,255,255,.12)!important;color:#fff!important;
+}
+.workspace-shell>.tabs .tab.active{
+  background:linear-gradient(100deg,#9b6cf0,#7145c6)!important;color:#fff!important;
+  border-color:rgba(255,255,255,.2)!important;box-shadow:0 8px 20px rgba(12,5,30,.22)!important;
+}
+.workspace-shell>.tabs .tab.active:after{display:none!important}
+.workspace-shell>section{min-width:0!important;width:100%!important;padding:1px 0 24px}
+.page-heading{padding:3px 2px 13px;border-bottom:1px solid rgba(125,92,174,.13)}
+.page-heading h1{color:#2b1c48}
+.card,.stat,.blog-card,.social-post,.social-inbox-tile,.news-col{
+  border:1px solid rgba(143,108,190,.16)!important;border-radius:21px!important;
+  background:rgba(255,255,255,.82)!important;backdrop-filter:blur(16px);
+  box-shadow:0 12px 34px rgba(57,35,98,.075)!important;
+}
+.card h2{color:#352254}
+.stat{background:linear-gradient(145deg,#fff 0%,#f7f1ff 100%)!important}
+.stat .num{color:#38215f}
+button:not(.secondary):not(.danger):not(.tab){
+  background:linear-gradient(135deg,#8b5cf6,#6d42c4)!important;
+  box-shadow:0 7px 18px rgba(112,70,190,.22)!important;
+}
+button.secondary,.utility-btn{border-radius:12px!important}
+input,select,textarea{background:rgba(255,255,255,.9)!important}
+#view-dashboard{animation:whUniverseIn .35s ease both}
+@keyframes whUniverseIn{from{opacity:.65;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+body[data-theme="dark"]{
+  background:radial-gradient(ellipse at 85% 0%,#38245d 0,transparent 34%),linear-gradient(135deg,#100d1d,#1c1530 60%,#211638)!important;
+}
+body[data-theme="dark"] .utility-bar{background:rgba(31,23,49,.88)!important;border-color:#493761!important}
+body[data-theme="dark"] .page-heading h1{color:#f0e9ff}
+body[data-theme="dark"] .card,body[data-theme="dark"] .stat,
+body[data-theme="dark"] .blog-card,body[data-theme="dark"] .social-post,
+body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
+  background:rgba(37,27,57,.91)!important;border-color:rgba(196,181,253,.17)!important;
+}
+body[data-theme="dark"] .card h2,body[data-theme="dark"] .stat .num{color:#f1eaff}
+body[data-theme="dark"] input,body[data-theme="dark"] select,body[data-theme="dark"] textarea{
+  background:#211832!important;color:#f1eaff!important;border-color:#51416b!important;
+}
+@media(max-width:900px){
+  .workspace-shell{grid-template-columns:1fr!important;gap:13px!important}
+  .workspace-shell>.tabs{
+    position:relative!important;top:auto!important;display:flex!important;flex-direction:row!important;
+    align-items:center!important;max-height:none!important;overflow-x:auto!important;overflow-y:hidden!important;
+    white-space:nowrap!important;padding:10px!important;border-radius:17px!important;
+  }
+  .workspace-shell>.tabs:before{display:none!important}
+  .workspace-shell>.tabs .tab{flex:0 0 auto!important;width:auto!important;min-height:43px!important;padding:9px 12px!important}
+  .workspace-shell>.tabs .tab:before{display:inline-grid!important}
+}
+@media(max-width:620px){
+  .app-header{min-height:165px!important;padding:25px 21px!important;border-radius:21px!important}
+  .app-header:before{right:-190px}
+  .app-header:after{right:3%;font-size:2rem}
+  .workspace-shell>.tabs .tab{font-size:.76rem!important}
+}
+@media(prefers-reduced-motion:reduce){#view-dashboard{animation:none!important}}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

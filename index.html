@@ -1008,6 +1008,53 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
 }
 </style>
 
+
+<style id="workhub-side-drawer-2026">
+/* Collapsible enchanted side drawer; existing tab buttons and app actions are preserved. */
+.workspace-shell{position:relative;transition:grid-template-columns .28s ease;min-width:0}
+.workhub-drawer-toggle{
+  position:fixed;left:18px;top:18px;z-index:1200;display:inline-flex;align-items:center;gap:9px;
+  padding:11px 15px;border:1px solid rgba(226,199,145,.55);border-radius:14px;
+  color:#fff8e9;background:linear-gradient(135deg,#241637,#63418a);
+  box-shadow:0 8px 25px rgba(30,18,49,.28);font-weight:700;cursor:pointer;
+}
+.workhub-drawer-toggle span:first-child{font-size:1.25rem;line-height:1}
+.workspace-shell>.tabs{
+  width:100%;min-width:0;overflow-y:auto;max-height:calc(100vh - 32px);
+  scrollbar-width:thin;transition:transform .28s ease,opacity .2s ease,width .28s ease;
+}
+.workspace-shell.drawer-collapsed{grid-template-columns:0 minmax(0,1fr)!important;gap:0!important}
+.workspace-shell.drawer-collapsed>.tabs{width:0;padding:0;border:0;opacity:0;pointer-events:none;overflow:hidden;transform:translateX(-18px)}
+.workspace-shell>.tabs .tab{white-space:normal}
+@media(min-width:761px){
+  .workhub-drawer-toggle{top:18px;left:18px}
+  body.drawer-is-open .workhub-drawer-toggle{left:18px}
+}
+@media(max-width:760px){
+  .workspace-shell{display:block!important}
+  .workspace-shell>.tabs{
+    position:fixed!important;z-index:1199;left:0;top:0;bottom:0;width:min(84vw,310px)!important;
+    max-height:none!important;height:100dvh;margin:0!important;padding:82px 14px 22px!important;
+    border-radius:0 22px 22px 0!important;border-left:0!important;
+    background:linear-gradient(165deg,#211431 0%,#39204f 58%,#594078 100%)!important;
+    box-shadow:18px 0 55px rgba(12,7,24,.34)!important;
+    transform:translateX(-110%);opacity:1;pointer-events:none;overflow-y:auto;
+  }
+  .workspace-shell.drawer-mobile-open>.tabs{transform:translateX(0);pointer-events:auto}
+  .workspace-shell.drawer-mobile-open:after{
+    content:"";position:fixed;inset:0;z-index:1198;background:rgba(13,8,24,.54);backdrop-filter:blur(3px)
+  }
+  .workspace-shell>.tabs .tab{color:#f2eaff!important;padding:13px 14px!important}
+  .workspace-shell>.tabs .tab.active{background:rgba(190,151,255,.24)!important;color:#fff!important}
+  .workspace-shell>.tabs .tab:hover{background:rgba(255,255,255,.10)!important}
+  .workhub-drawer-toggle{top:12px;left:12px;padding:10px 13px}
+  .workspace-shell.drawer-collapsed{display:block!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .workspace-shell,.workspace-shell>.tabs{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -1104,7 +1151,8 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
     <div class="utility-actions"><button type="button" class="utility-btn" id="ownerLogout">Log out</button><button type="button" class="utility-btn" id="themeToggle" aria-label="Toggle colour theme">☾ <span>Theme</span></button><button type="button" class="utility-btn" id="exportBackup">↓ <span>Export backup</span></button></div>
   </div>
 <div class="workspace-shell">
-  <nav class="tabs">
+  <button type="button" class="workhub-drawer-toggle" id="workhubDrawerToggle" aria-label="Open navigation menu" aria-controls="workhubSideNav" aria-expanded="true"><span aria-hidden="true">☰</span><span class="drawer-toggle-label">Menu</span></button>
+  <nav class="tabs" id="workhubSideNav" aria-label="Main navigation">
     <button class="tab active" data-tab="dashboard">Dashboard</button>
     <button class="tab" data-tab="chatbot">Chatbot</button>
     <button class="tab" data-tab="messages">Messages</button>
@@ -2652,6 +2700,39 @@ renderSocial();
   panel.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].screenX;},{passive:true});
   panel.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>45){render(active+(dx<0?1:-1));start();}},{passive:true});
   render(0);start();
+})();
+</script>
+
+
+<script id="workhub-side-drawer-script-2026">
+(function(){
+  const shell=document.querySelector(".workspace-shell");
+  const toggle=document.getElementById("workhubDrawerToggle");
+  const nav=document.getElementById("workhubSideNav");
+  if(!shell||!toggle||!nav)return;
+  const mobile=()=>window.matchMedia("(max-width:760px)").matches;
+  const setOpen=(open)=>{
+    if(mobile()){
+      shell.classList.toggle("drawer-mobile-open",open);
+    }else{
+      shell.classList.toggle("drawer-collapsed",!open);
+    }
+    document.body.classList.toggle("drawer-is-open",open);
+    toggle.setAttribute("aria-expanded",String(open));
+    toggle.setAttribute("aria-label",open?"Close navigation menu":"Open navigation menu");
+    toggle.querySelector("span:first-child").textContent=open?"✕":"☰";
+    toggle.querySelector(".drawer-toggle-label").textContent=open?"Close":"Menu";
+  };
+  setOpen(!mobile());
+  toggle.addEventListener("click",()=>setOpen(mobile()?!shell.classList.contains("drawer-mobile-open"):shell.classList.contains("drawer-collapsed")));
+  nav.addEventListener("click",e=>{
+    if(e.target.closest(".tab")&&mobile())setOpen(false);
+  });
+  shell.addEventListener("click",e=>{
+    if(mobile()&&shell.classList.contains("drawer-mobile-open")&&e.target===shell)setOpen(false);
+  });
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&shell.classList.contains("drawer-mobile-open"))setOpen(false);});
+  window.addEventListener("resize",()=>setOpen(!mobile()?!shell.classList.contains("drawer-collapsed"):false));
 })();
 </script>
 

@@ -1354,6 +1354,21 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
       <iframe title="My complete Spotify playlist" src="https://open.spotify.com/embed/playlist/3kWtPC2ZbW3g06bPWDm7Mi?utm_source=generator" width="100%" height="800" style="border:0;border-radius:14px;margin-top:14px;min-height:650px;background:var(--panel-tint)" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
       <p class="muted" style="margin-top:10px">The player displays the tracks currently in your Spotify playlist, including songs you add later. Spotify controls the list and playback; sign in to Spotify in the player if asked.</p>
     </div>
+    <div class="card" id="workhub-spotify-filters">
+      <div class="eyebrow">WORKHUB MUSIC TOOLS</div><h2 style="margin:4px 0">Playlist Filters & Track Finder 💜</h2>
+      <p class="section-intro">Import a tracklist CSV for your personal playlist and the BTS playlist. Then filter by playlist, artist, category and numbered track range. This does not edit your Spotify playlists.</p>
+      <div class="row" style="margin:10px 0"><label class="secondary" style="display:inline-flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;cursor:pointer">Import tracklist CSV<input id="spotifyTrackCsv" type="file" accept=".csv,text/csv" style="display:none"></label><span class="muted" id="spotifyImportStatus" role="status">No tracklist imported yet.</span></div>
+      <div class="row" style="margin:10px 0">
+        <select id="spotifyFilterPlaylist" aria-label="Playlist"><option value="all">Both playlists</option><option value="personal">My personal playlist</option><option value="bts">BTS playlist</option></select>
+        <select id="spotifyFilterArtist" aria-label="Filter by artist"><option value="all">All artists</option></select>
+        <select id="spotifyFilterCategory" aria-label="Filter by category"><option value="all">All categories</option></select>
+        <select id="spotifyFilterRange" aria-label="Track number range"><option value="all">All track numbers</option><option value="1-100">1–100</option><option value="101-200">101–200</option><option value="201-300">201–300</option><option value="301-400">301–400</option><option value="401-500">401–500</option><option value="501-600">501–600</option><option value="601-700">601–700</option></select>
+        <input id="spotifyTrackSearch" type="search" placeholder="Search track or artist" aria-label="Search imported tracks">
+      </div>
+      <div class="muted" id="spotifyFilterCount">Import a CSV to activate the filters.</div>
+      <div id="spotifyFilteredTracks" style="margin-top:10px;max-height:420px;overflow:auto"></div>
+      <p class="muted" style="margin-top:10px">CSV columns: Playlist, Track, Artist, Category, Track Number. Playlist values: personal or bts. You can include one playlist or both.</p>
+    </div>
     <div id="workhub-bts-music-hub" class="card">
       <div class="eyebrow">PURPLE MUSIC CORNER</div>
       <h2 style="margin:4px 0">BTS & ARMY Playlist 💜</h2>
@@ -2459,6 +2474,58 @@ if (blogSearch) blogSearch.addEventListener('input', () => {
 });
 
 // Spotify search and official embed player. No credentials or access tokens are stored here.
+// WorkHub playlist tracklist filters. Metadata is imported by the user; no Spotify credentials/API are used.
+(function(){
+  const file=document.getElementById("spotifyTrackCsv");
+  const playlist=document.getElementById("spotifyFilterPlaylist");
+  const artist=document.getElementById("spotifyFilterArtist");
+  const category=document.getElementById("spotifyFilterCategory");
+  const range=document.getElementById("spotifyFilterRange");
+  const search=document.getElementById("spotifyTrackSearch");
+  const list=document.getElementById("spotifyFilteredTracks");
+  const count=document.getElementById("spotifyFilterCount");
+  const status=document.getElementById("spotifyImportStatus");
+  if(!file||!playlist||!list)return;
+  let tracks=[];
+  const parseCSV=(text)=>{
+    const rows=[];let row=[],cell="",quoted=false;
+    for(let i=0;i<text.length;i++){const c=text[i];
+      if(c==='"'&&quoted&&text[i+1]==='"'){cell+='"';i++;}
+      else if(c==='"'){quoted=!quoted;}
+      else if(c===","&&!quoted){row.push(cell);cell="";}
+      else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))rows.push(row);row=[];cell="";}
+      else cell+=c;
+    }
+    row.push(cell);if(row.some(v=>v.trim()))rows.push(row);return rows;
+  };
+  const norm=v=>String(v||"").trim().toLowerCase();
+  const fillSelect=(el,values,label)=>{const old=el.value;el.innerHTML='<option value="all">'+label+'</option>'+values.map(v=>'<option></option>').join("");[...el.options].slice(1).forEach((o,i)=>{o.value=values[i];o.textContent=values[i];});if(values.includes(old))el.value=old;};
+  const render=()=>{
+    const p=playlist.value,a=artist.value,c=category.value,q=norm(search.value),r=range.value;
+    const shown=tracks.filter(t=>(p==="all"||t.playlist===p)&&(a==="all"||t.artist===a)&&(c==="all"||t.category===c)&&(!q||norm(t.track+" "+t.artist).includes(q))&&
+      (r==="all"||(Number(t.number)>=Number(r.split("-")[0])&&Number(t.number)<=Number(r.split("-")[1]))));
+    count.textContent=tracks.length?shown.length+" of "+tracks.length+" imported tracks":"Import a CSV to activate the filters.";
+    list.innerHTML=shown.length?shown.map(t=>'<div style="display:flex;gap:10px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--border)"><span class="pill" style="min-width:42px;text-align:center">'+t.number+'</span><div style="min-width:0;flex:1"><strong>'+escapeHTML(t.track)+'</strong><div class="muted">'+escapeHTML(t.artist)+' · '+escapeHTML(t.category||"Uncategorised")+'</div></div><span class="pill">'+(t.playlist==="bts"?"BTS":"Personal")+'</span></div>').join(""):'<div class="empty">No matching tracks. Import a tracklist or change your filters.</div>';
+  };
+  const escapeHTML=v=>String(v||"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  file.addEventListener("change",async()=>{
+    const f=file.files&&file.files[0];if(!f)return;
+    try{
+      const rows=parseCSV(await f.text());if(rows.length<2)throw new Error("The CSV has no track rows.");
+      const headers=rows.shift().map(norm);
+      const col=(...names)=>headers.findIndex(h=>names.includes(h));
+      const pi=col("playlist","list"),ti=col("track","track name","title","song"),ai=col("artist","artists"),ci=col("category","type"),ni=col("track number","number","position");
+      if(ti<0||ai<0)throw new Error("CSV must include Track and Artist columns.");
+      tracks=rows.map((row,i)=>({playlist:norm(row[pi])==="bts"||norm(row[pi]).includes("bts")?"bts":"personal",track:String(row[ti]||"").trim(),artist:String(row[ai]||"").trim(),category:String(ci>=0?row[ci]:"").trim()||"Uncategorised",number:Number(row[ni])||i+1})).filter(t=>t.track&&t.artist);
+      if(!tracks.length)throw new Error("No valid track rows found.");
+      fillSelect(artist,[...new Set(tracks.map(t=>t.artist))].sort((a,b)=>a.localeCompare(b)),"All artists");
+      fillSelect(category,[...new Set(tracks.map(t=>t.category))].sort((a,b)=>a.localeCompare(b)),"All categories");
+      status.textContent="Imported "+tracks.length+" tracks. Filters are ready.";render();
+    }catch(e){status.textContent=e.message||"Could not read this CSV.";}
+  });
+  [playlist,artist,category,range,search].forEach(el=>el.addEventListener(el===search?"input":"change",render));
+})();
+
 const spotifySearchForm = document.getElementById("spotifySearchForm");
 if (spotifySearchForm) spotifySearchForm.addEventListener("submit", event => {
   event.preventDefault();

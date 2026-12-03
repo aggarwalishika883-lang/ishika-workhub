@@ -624,6 +624,109 @@ body{padding:0 clamp(16px,3vw,52px) 56px}
 }
 </style>
 
+
+<style id="workhub-fun-section-launcher">
+/* Playful section launcher: visual-only; keeps existing tab buttons and navigation logic. */
+.workspace-shell>.tabs{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:9px!important;
+  padding:15px!important;
+  border:1px solid color-mix(in srgb,var(--accent) 18%,var(--border))!important;
+  border-radius:24px!important;
+  background:linear-gradient(135deg,var(--surface),color-mix(in srgb,var(--accent) 7%,var(--surface)))!important;
+  box-shadow:0 14px 38px rgba(57,37,110,.08)!important;
+  white-space:normal!important;
+  overflow:visible!important;
+}
+.workspace-shell>.tabs:before{
+  grid-column:1/-1;
+  content:"✦  EXPLORE YOUR WORKHUB  ✦"!important;
+  display:block;
+  padding:2px 5px 5px!important;
+  color:var(--muted)!important;
+  font-size:.68rem!important;
+  font-weight:850!important;
+  letter-spacing:.18em!important;
+}
+.workspace-shell>.tabs .tab{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-width:0;
+  min-height:82px!important;
+  padding:11px 7px!important;
+  border:1px solid var(--border)!important;
+  border-radius:17px!important;
+  background:var(--surface)!important;
+  color:var(--text)!important;
+  font-size:.78rem!important;
+  font-weight:750!important;
+  line-height:1.2;
+  white-space:normal;
+  box-shadow:0 3px 10px rgba(39,29,74,.035);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,background .2s ease;
+}
+.workspace-shell>.tabs .tab:before{
+  display:block!important;
+  font-size:1.35rem!important;
+  line-height:1!important;
+  filter:saturate(1.08);
+}
+.workspace-shell>.tabs .tab[data-tab="dashboard"]:before{content:"🏠"}
+.workspace-shell>.tabs .tab[data-tab="chatbot"]:before{content:"💬"}
+.workspace-shell>.tabs .tab[data-tab="messages"]:before{content:"📨"}
+.workspace-shell>.tabs .tab[data-tab="files"]:before{content:"📁"}
+.workspace-shell>.tabs .tab[data-tab="import"]:before{content:"✨"}
+.workspace-shell>.tabs .tab[data-tab="workspaces"]:before{content:"🧩"}
+.workspace-shell>.tabs .tab[data-tab="news"]:before{content:"📰"}
+.workspace-shell>.tabs .tab[data-tab="blogs"]:before{content:"✍️"}
+.workspace-shell>.tabs .tab[data-tab="social"]:before{content:"🌐"}
+.workspace-shell>.tabs .tab[data-tab="spotify"]:before{content:"🎧"}
+.workspace-shell>.tabs .tab[data-tab="calendar"]:before{content:"🗓️"}
+.workspace-shell>.tabs .tab[data-tab="reports"]:before{content:"📊"}
+.workspace-shell>.tabs .tab[data-tab="assistant"]:before{content:"🤖"}
+.workspace-shell>.tabs .tab[data-tab="suggestions"]:before{content:"💡"}
+.workspace-shell>.tabs .tab[data-tab="settings"]:before{content:"⚙️"}
+.workspace-shell>.tabs .tab[data-tab="admin"]:before{content:"🛡️"}
+.workspace-shell>.tabs .tab:hover{
+  transform:translateY(-3px)!important;
+  border-color:color-mix(in srgb,var(--accent) 45%,var(--border))!important;
+  box-shadow:0 10px 22px rgba(92,68,190,.12)!important;
+  background:color-mix(in srgb,var(--accent) 6%,var(--surface))!important;
+}
+.workspace-shell>.tabs .tab.active{
+  color:#fff!important;
+  border-color:transparent!important;
+  background:linear-gradient(145deg,var(--accent),#6d28d9)!important;
+  box-shadow:0 9px 22px rgba(92,68,190,.24)!important;
+}
+.workspace-shell>.tabs .tab.active:before{filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+@media(max-width:1050px){
+ .workspace-shell>.tabs{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:620px){
+ .workspace-shell>.tabs{
+   display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;
+   overflow-y:hidden!important;gap:7px!important;padding:10px!important;
+   margin:0 -2px 12px!important;border-radius:17px!important;
+   scroll-snap-type:x proximity;scrollbar-width:thin;
+ }
+ .workspace-shell>.tabs:before{display:none!important}
+ .workspace-shell>.tabs .tab{
+   flex:0 0 91px!important;min-height:75px!important;
+   padding:9px 6px!important;font-size:.72rem!important;
+   scroll-snap-align:start;
+ }
+ .workspace-shell>.tabs .tab:before{font-size:1.25rem!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .workspace-shell>.tabs .tab{transition:none!important}
+}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">

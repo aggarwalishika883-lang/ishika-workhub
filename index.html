@@ -573,7 +573,58 @@ body[data-theme="dark"] .news-day.selected .news-day-event{background:rgba(255,2
 }
 </style>
 
-\n<style id="workhub-spotify-full-playlist">\n#spotifyPlayer{display:block;width:100%;height:720px;min-height:600px;border:0;border-radius:14px;background:var(--panel-tint)}\n@media(max-width:620px){#spotifyPlayer{height:650px;min-height:560px}}\n</style>\n</head>
+\n<style id="workhub-spotify-full-playlist">\n#spotifyPlayer{display:block;width:100%;height:720px;min-height:600px;border:0;border-radius:14px;background:var(--panel-tint)}\n@media(max-width:620px){#spotifyPlayer{height:650px;min-height:560px}}\n</style>\n
+<style id="workhub-layout-revamp-2026">
+/* New layout: full-width workspace with a horizontal app launcher and focused content canvas. */
+body{padding:0 clamp(16px,3vw,52px) 56px}
+.container{width:min(100%,1540px);max-width:1540px;margin:0 auto 56px}
+.app-header{margin:26px 0 15px;min-height:190px;display:flex;align-items:center;padding:clamp(30px,4vw,58px);border-radius:30px}
+.app-header .hero-mini{width:100%;display:flex;justify-content:space-between;gap:28px;align-items:flex-end}
+.app-header .app-title{max-width:760px;font-size:clamp(2.2rem,4vw,3.5rem);letter-spacing:-.065em}
+.app-header .app-sub{max-width:620px;font-size:1.02rem}
+.utility-bar{position:relative;top:auto;margin:0 0 16px;padding:12px 17px;border-radius:16px}
+.workspace-shell{display:flex;flex-direction:column;gap:20px;align-items:stretch}
+.workspace-shell>.tabs{position:sticky;top:8px;z-index:30;display:flex;flex-direction:row;align-items:center;gap:5px;max-height:none;overflow-x:auto;overflow-y:hidden;padding:9px;border-radius:18px;white-space:nowrap;scrollbar-width:thin}
+.workspace-shell>.tabs:before{content:"WORKSPACE";flex:0 0 auto;padding:0 12px 0 8px;color:var(--muted);font-size:.64rem;font-weight:850;letter-spacing:.16em}
+.workspace-shell>.tabs .tab{flex:0 0 auto;min-height:39px;padding:9px 13px;font-size:.82rem;text-align:center}
+.workspace-shell>.tabs .tab:before{display:none}
+.workspace-shell>.tabs .tab:after{display:none}
+.workspace-shell>.tabs .tab.active{background:var(--accent);color:white;box-shadow:0 5px 14px rgba(92,68,190,.2)}
+.workspace-shell>.tabs .tab:hover{transform:translateY(-1px)}
+.workspace-shell>section{width:100%;min-width:0;max-width:100%;padding:2px 0 20px}
+.page-heading{margin:5px 0 23px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.page-heading h1{font-size:clamp(1.9rem,3vw,2.55rem)}
+.card{border-radius:21px}
+#view-dashboard>.page-heading:first-child{margin-top:2px}
+#view-dashboard .stats-grid{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}
+#view-dashboard .card{box-shadow:0 10px 30px rgba(44,34,91,.045)}
+#view-dashboard .dashboard-grid,#view-dashboard .grid{gap:18px}
+#view-spotify .card,#view-social .card{padding:clamp(20px,3vw,32px)}
+#view-calendar .card{overflow-x:auto}
+.utility-greeting{font-size:.9rem}
+@media(min-width:1200px){
+ #view-dashboard .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:800px){
+ body{padding:0 12px 34px}
+ .app-header{margin:13px 0 12px;min-height:0;padding:27px 22px;border-radius:22px}
+ .app-header .hero-mini{align-items:flex-start;flex-direction:column;gap:14px}
+ .app-header .app-title{font-size:clamp(2rem,8vw,2.8rem)}
+ .workspace-shell>.tabs{top:0;margin:0 -1px 4px;border-radius:14px}
+ .workspace-shell>.tabs:before{display:none}
+ .workspace-shell>.tabs .tab{font-size:.79rem;padding:8px 11px}
+ .utility-bar{gap:9px}
+ .page-heading{align-items:flex-start}
+}
+@media(max-width:520px){
+ .utility-bar{flex-direction:column;align-items:stretch}
+ .utility-actions{display:flex;flex-wrap:wrap}
+ .utility-btn{flex:1}
+ .app-header .app-sub{font-size:.9rem}
+}
+</style>
+
+</head>
 <body>
 <div id="authScreen" class="auth-screen">
   <div class="auth-layout">

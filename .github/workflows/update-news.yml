@@ -24,7 +24,7 @@ jobs:
       - name: Fetch Google News RSS feeds
         run: |
           python - <<'PY'
-          import json, re, urllib.request, xml.etree.ElementTree as ET
+          import json, re, urllib.request, urllib.parse, xml.etree.ElementTree as ET
           from datetime import datetime, timezone
           categories = ["India","World","Technology","Business","Education","Entertainment","Science","Health","Sports"]
           output = {"updatedAt": datetime.now(timezone.utc).isoformat()}

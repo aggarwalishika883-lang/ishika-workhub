@@ -44,7 +44,7 @@ jobs:
                           return (el.text or "").strip() if el is not None else ""
                       source = node.find("{*}source")
                       desc = val("description")
-                      image_match = re.search(r'<img[^>]+src=["\\']([^"\\']+)', desc, re.I)
+                      image_match = re.search(r"""<img[^>]+src=["']([^"']+)""", desc, re.I)
                       items.append({
                           "title": val("title"),
                           "link": val("link"),

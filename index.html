@@ -1446,7 +1446,7 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
   </section>
   <section id="view-news" hidden>
     <div class="page-heading"><div><span class="eyebrow">NEWS & CURRENT AFFAIRS</span><h1>News Centre</h1><p class="section-intro">Choose a date, explore every category, and open current coverage from trusted news sources.</p></div></div>
-    <div class="card live-news-card"><div class="news-calendar-head"><div><span class="eyebrow">LATEST HEADLINES</span><h2 style="margin:5px 0 0">Live News Feed</h2><p class="muted">Recent headlines with publisher, time and article images</p></div><button type="button" class="secondary" id="refreshLiveNews">↻ Refresh</button></div><div class="live-news-topics" id="liveNewsTopics"></div><div id="liveNewsStatus" class="muted" role="status">Loading latest headlines…</div><div id="liveNewsFeed" class="live-news-feed"></div><div id="liveNewsPagination" class="row" aria-label="Live news pages" style="justify-content:center;gap:7px;flex-wrap:wrap;margin-top:14px"></div><p class="muted" style="font-size:.75rem">Showing 14 headlines per page. Headlines provided by Google News RSS through a public feed converter.</p></div>
+    <div class="card live-news-card"><div class="news-calendar-head"><div><span class="eyebrow">LATEST HEADLINES</span><h2 style="margin:5px 0 0">Live News Feed</h2><p class="muted">Recent headlines with publisher, time and article images</p></div><button type="button" class="secondary" id="refreshLiveNews">↻ Refresh</button></div><div class="live-news-topics" id="liveNewsTopics"></div><div id="liveNewsStatus" class="muted" role="status">Loading latest headlines…</div><div id="liveNewsFeed" class="live-news-feed"></div><div id="liveNewsPagination" class="row" aria-label="Live news pages" style="justify-content:center;gap:7px;flex-wrap:wrap;margin-top:14px"></div><p class="muted" style="font-size:.75rem">Showing 14 headlines per page. Headlines refreshed automatically from Google News RSS. Showing 14 per page.</p></div>
     <div class="card">
       <div class="news-calendar-head"><div><span class="eyebrow">NEWS CALENDAR</span><h2 id="newsMonthLabel" style="margin:5px 0 0">Month</h2></div><div class="row"><button type="button" class="secondary" id="newsPrevMonth" aria-label="Previous month">‹</button><button type="button" class="secondary" id="newsToday">Today</button><button type="button" class="secondary" id="newsNextMonth" aria-label="Next month">›</button></div></div>
       <div class="news-calendar" id="newsCalendar" aria-label="News calendar"></div>
@@ -1936,6 +1936,14 @@ async function loadLiveNews(){
   }).filter(item=>item.title&&item.link);
  };
  const attempts=[
+  async()=>{
+   const response=await fetch("./news-feed.json?updated="+Date.now(),{cache:"no-store"});
+   if(!response.ok)throw new Error("WorkHub scheduled feed returned "+response.status);
+   const data=await response.json();
+   const items=data && Array.isArray(data[liveNewsCategory])?data[liveNewsCategory]:[];
+   if(!items.length)throw new Error("No scheduled headlines for "+liveNewsCategory);
+   return items;
+  },
   async()=>{
    const url="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(rss);
    const response=await fetch(url,{cache:"no-store"});

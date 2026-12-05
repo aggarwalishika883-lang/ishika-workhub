@@ -1777,15 +1777,18 @@ function importRows(rows) {
   const headerIndex=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","task","name","activity","action","todo"].includes(v));});
   if(headerIndex<0)return 0;
   const headers=(rows[headerIndex]||[]).map(norm),col=names=>headers.findIndex(h=>names.includes(h));
-  const iTitle=col(["title","task","name","activity","action","todo"]),iPri=col(["priority","importance"]),iDue=col(["duedate","due","deadline","date","targetdate"]);
+  const iTitle=col(["title","task","name","activity","action","todo"]),iPri=col(["priority","importance"]),iDue=col(["duedate","due","deadline","date","targetdate"]),iStatus=col(["status","progress","taskstatus"]),iDone=col(["completed","complete","done","iscompleted"]);
   let count=0;
   rows.slice(headerIndex+1).forEach(r=>{
     const title=String(r[iTitle]??"").trim();if(!title)return;
     const rawPriority=iPri<0?"":String(r[iPri]??"").trim().toLowerCase();
     const rawDate=iDue<0?"":r[iDue],due=rawDate instanceof Date||typeof rawDate==="number"?siDate(rawDate):siDate(String(rawDate??"").trim());
     const priority=["low","medium","high"].includes(rawPriority)?rawPriority:"medium";
+    const status=iStatus<0?"":String(r[iStatus]??"").trim().toLowerCase();
+    const doneValue=iDone<0?"":String(r[iDone]??"").trim().toLowerCase();
+    const done=["done","complete","completed","finished","closed","yes","true","100%"].includes(status)||["yes","true","1","done","completed"].includes(doneValue);
     const duplicate=state.tasks.some(t=>t.ws===state.activeWs&&(t.title||"").trim().toLowerCase()===title.toLowerCase()&&(t.due||"")===(due||""));
-    if(!duplicate){addTask(title.slice(0,200),priority,due);count++;}
+    if(!duplicate){addTask(title.slice(0,200),priority,due);state.tasks[state.tasks.length-1].done=done;count++;}
   });
   return count;
 }
@@ -1863,6 +1866,11 @@ function renderDashboard() {
       <div class="card"><div class="card-heading"><div><h2>Upcoming deadlines</h2><p class="muted">What’s coming up next</p></div></div>${upcoming || '<div class="empty">No upcoming due dates. Enjoy the breathing room!</div>'}</div>
     </div>
     <div class="dashboard-grid lower-grid">
+      <div class="card" id="dashboardTaskImportCard">
+        <div class="card-heading"><div><h2>Import tasks from Excel / CSV</h2><p class="muted">Upload a task sheet here. Imported tasks update your task list, work progress and overdue count.</p></div><span class="chart-tag">TASK IMPORT</span></div>
+        <div class="row" style="flex-wrap:wrap"><input type="file" id="dashboardTaskImportFile" accept=".csv,.xlsx,.xls,text/csv"><button type="button" id="dashboardTaskImportBtn">Import tasks</button></div>
+        <p id="dashboardTaskImportStatus" class="muted" aria-live="polite">Required: Task or Title. Optional: Priority, Due Date, Status or Completed.</p>
+      </div>
       <div class="card"><div class="card-heading"><div><h2>Messages</h2><p class="muted">Your personal inbox</p></div><button type="button" class="secondary" data-open-tab="messages">Open inbox</button></div>${state.messages.slice().sort((a,b)=>b.id-a.id).slice(0,3).map(m=>`<div class="prow"><span><b>${esc(m.subject||"No subject")}</b><small class="muted" style="display:block">${esc(m.from||"Personal note")}</small></span><span class="muted">${esc(m.date||"")}</span></div>`).join("")||"<div class=empty>No messages yet. Add a note in your inbox.</div>"}</div>
       <div class="card"><div class="card-heading"><div><h2>Latest news topics</h2><span class="chart-tag">LIVE SEARCH</span></div><button type="button" class="secondary" data-open-tab="news">News Centre</button></div><div class="news-category-grid">${["India","World","Technology","Business","Education","Entertainment"].map(c=>`<a class="news-category-link" href="https://news.google.com/search?q=${encodeURIComponent(c)}&hl=en-IN&gl=IN&ceid=IN%3Aen" target="_blank" rel="noopener noreferrer"><span>${c}</span><span>↗</span></a>`).join("")}</div><p class="muted" style="margin-top:10px">Open a topic to see current headlines from Google News.</p></div>
       <div class="card" id="dashboardGoogleSheetCard">
@@ -3077,5 +3085,19 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 })();
 </script>
 
-</body>
+<script id="workhub-dashboard-task-import">
+(function(){
+ const input=document.getElementById("dashboardTaskImportFile"),button=document.getElementById("dashboardTaskImportBtn"),status=document.getElementById("dashboardTaskImportStatus");
+ if(!input||!button||!status)return;
+ button.addEventListener("click",()=>{
+  const file=input.files&&input.files[0];
+  if(!file){status.textContent="Choose an Excel or CSV file first.";return;}
+  if(!/\.(csv|xlsx|xls)$/i.test(file.name)){status.textContent="Please choose a .csv, .xlsx or .xls file.";return;}
+  const msg=document.getElementById("importMsg"),before=state.tasks.length;
+  handleFile(file);
+  setTimeout(()=>{const added=state.tasks.length-before;status.textContent=added?"Imported "+added+" task(s). Dashboard totals and progress have been refreshed.":(msg&&msg.textContent)||"No new tasks imported. Check the column names and duplicates.";input.value="";},800);
+ });
+})();
+</script>
+\n</body>
 </html>

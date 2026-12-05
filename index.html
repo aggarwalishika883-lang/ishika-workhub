@@ -1086,6 +1086,13 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
 }
 </style>
 
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#6d28d9">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="WorkHub">
+<link rel="icon" type="image/svg+xml" href="./assets/ishika-workhub-logo.svg">
+<style>@media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }</style>
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -2952,5 +2959,10 @@ renderSocial();
 })();
 </script>
 
+<script>
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(err => console.warn("WorkHub offline setup:", err)));
+}
+</script>
 </body>
 </html>

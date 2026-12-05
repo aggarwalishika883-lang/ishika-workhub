@@ -1116,6 +1116,18 @@ body[data-theme="lavender"] .notice{background:#f7efff;border-color:#eadcf7;colo
 @media(prefers-reduced-motion:no-preference){body[data-theme="modern"],body[data-theme="galaxy"],body[data-theme="lavender"]{transition:background .25s ease,color .25s ease}}
 </style>
 
+<style id="workhub-theme-picker">
+.theme-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 8px}
+.theme-choice{display:grid;grid-template-columns:28px 1fr;grid-template-rows:auto auto;align-items:center;gap:2px 10px;text-align:left;white-space:normal;padding:14px;border:1px solid var(--border);background:var(--surface);color:var(--text);min-height:74px}
+.theme-choice strong{font-size:.88rem}.theme-choice small{grid-column:2;color:var(--muted);font-size:.76rem;font-weight:500}
+.theme-choice.selected{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 9%,var(--surface));padding:13px}
+.theme-swatch{grid-row:1 / span 2;width:27px;height:27px;border-radius:9px;border:1px solid #aaa}
+.modern-swatch{background:linear-gradient(135deg,#f3f2ff 0 50%,#6654dc 50%)}
+.galaxy-swatch{background:linear-gradient(135deg,#0b1020 0 50%,#a18aff 50%)}
+.lavender-swatch{background:linear-gradient(135deg,#fffaff 0 50%,#b18bc9 50%)}
+@media(max-width:650px){.theme-picker{grid-template-columns:1fr}.theme-choice{min-height:62px}}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -1259,7 +1271,12 @@ body[data-theme="lavender"] .notice{background:#f7efff;border-color:#eadcf7;colo
     <div class="card">
       <h2>Appearance</h2>
       <p class="section-intro">Change the appearance of your workspace.</p>
-      <button type="button" id="settingsThemeToggle" class="secondary">Toggle light / dark theme</button>
+      <div class="theme-picker" role="group" aria-label="Choose WorkHub appearance">
+        <button type="button" class="secondary theme-choice" data-theme-choice="modern" aria-pressed="false"><span class="theme-swatch modern-swatch"></span><strong>Modern purple</strong><small>Clean dashboard</small></button>
+        <button type="button" class="secondary theme-choice" data-theme-choice="galaxy" aria-pressed="false"><span class="theme-swatch galaxy-swatch"></span><strong>Dark galaxy</strong><small>Deep night colours</small></button>
+        <button type="button" class="secondary theme-choice" data-theme-choice="lavender" aria-pressed="false"><span class="theme-swatch lavender-swatch"></span><strong>Light lavender</strong><small>Soft, bright surfaces</small></button>
+      </div>
+      <p id="themePreferenceStatus" class="muted" aria-live="polite">Your appearance choice is saved in this browser.</p>
     </div>
   </section>
 
@@ -1668,8 +1685,13 @@ const PRI = { high: 0, medium: 1, low: 2 };
       theme.setAttribute("aria-label", "Current theme: " + themeNames[current] + ". Click to change theme");
       theme.title = "Change appearance";
     }
-    const settingsTheme = document.getElementById("settingsThemeToggle");
-    if (settingsTheme) settingsTheme.textContent = "Current: " + themeNames[current] + " — click to cycle themes";
+    document.querySelectorAll("[data-theme-choice]").forEach(button => {
+      const selected = button.dataset.themeChoice === current;
+      button.setAttribute("aria-pressed", selected ? "true" : "false");
+      button.classList.toggle("selected", selected);
+    });
+    const status = document.getElementById("themePreferenceStatus");
+    if (status) status.textContent = "Current appearance: " + themeNames[current] + ". Your choice is saved in this browser.";
   };
   if (theme) theme.addEventListener("click",()=>{
     const current = document.body.dataset.theme || "modern";
@@ -2965,7 +2987,24 @@ renderSocial();
     try { await auth.sendPasswordResetEmail(user.email); out.textContent = "Password reset email sent to " + user.email + "."; }
     catch(error) { out.textContent = "Could not send reset email: " + error.message; }
   });
-  document.getElementById("settingsThemeToggle").addEventListener("click", () => document.getElementById("themeToggle").click());
+  document.querySelectorAll("[data-theme-choice]").forEach(button => {
+    button.addEventListener("click", () => {
+      const choice = button.dataset.themeChoice;
+      if (!["modern", "galaxy", "lavender"].includes(choice)) return;
+      document.body.dataset.theme = choice;
+      localStorage.setItem("workhub-theme", choice);
+      document.documentElement.style.colorScheme = choice === "galaxy" ? "dark" : "light";
+      const topThemeButton = document.getElementById("themeToggle");
+      if (topThemeButton) topThemeButton.innerHTML = "🎨 <span>" + ({modern:"Modern purple",galaxy:"Dark galaxy",lavender:"Light lavender"}[choice]) + "</span>";
+      document.querySelectorAll("[data-theme-choice]").forEach(item => {
+        const selected = item.dataset.themeChoice === choice;
+        item.setAttribute("aria-pressed", selected ? "true" : "false");
+        item.classList.toggle("selected", selected);
+      });
+      const status = document.getElementById("themePreferenceStatus");
+      if (status) status.textContent = "Current appearance: " + ({modern:"Modern purple",galaxy:"Dark galaxy",lavender:"Light lavender"}[choice]) + ". Your choice is saved in this browser.";
+    });
+  });
 })();
 </script>
 

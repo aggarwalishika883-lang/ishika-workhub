@@ -1865,6 +1865,16 @@ function renderDashboard() {
     <div class="dashboard-grid lower-grid">
       <div class="card"><div class="card-heading"><div><h2>Messages</h2><p class="muted">Your personal inbox</p></div><button type="button" class="secondary" data-open-tab="messages">Open inbox</button></div>${state.messages.slice().sort((a,b)=>b.id-a.id).slice(0,3).map(m=>`<div class="prow"><span><b>${esc(m.subject||"No subject")}</b><small class="muted" style="display:block">${esc(m.from||"Personal note")}</small></span><span class="muted">${esc(m.date||"")}</span></div>`).join("")||"<div class=empty>No messages yet. Add a note in your inbox.</div>"}</div>
       <div class="card"><div class="card-heading"><div><h2>Latest news topics</h2><span class="chart-tag">LIVE SEARCH</span></div><button type="button" class="secondary" data-open-tab="news">News Centre</button></div><div class="news-category-grid">${["India","World","Technology","Business","Education","Entertainment"].map(c=>`<a class="news-category-link" href="https://news.google.com/search?q=${encodeURIComponent(c)}&hl=en-IN&gl=IN&ceid=IN%3Aen" target="_blank" rel="noopener noreferrer"><span>${c}</span><span>↗</span></a>`).join("")}</div><p class="muted" style="margin-top:10px">Open a topic to see current headlines from Google News.</p></div>
+      <div class="card" id="dashboardGoogleSheetCard">
+        <div class="card-heading"><div><h2>My Google Sheet</h2><p class="muted">Add your spreadsheet link and open it from your dashboard.</p></div><span class="chart-tag">MY SHEET</span></div>
+        <form id="dashboardGoogleSheetForm" class="row">
+          <input type="url" id="dashboardGoogleSheetUrl" placeholder="Paste your Google Sheets link here" aria-label="Google Sheets link" style="flex:1;min-width:220px" required>
+          <button type="submit">Save sheet link</button>
+        </form>
+        <div class="row" style="margin-top:10px"><a id="dashboardGoogleSheetOpen" class="secondary" href="#" target="_blank" rel="noopener noreferrer" hidden>Open Google Sheet ↗</a><span id="dashboardGoogleSheetStatus" class="muted" aria-live="polite">No sheet link added yet.</span></div>
+        <div id="dashboardGoogleSheetPreviewWrap" hidden style="margin-top:12px"><iframe id="dashboardGoogleSheetPreview" title="Google Sheets dashboard preview" loading="lazy" style="width:100%;height:480px;border:1px solid var(--border);border-radius:12px;background:white"></iframe></div>
+        <p class="muted" style="margin-top:10px">A preview is available only if Google sharing settings permit it. Use “Anyone with the link — Viewer” only for sheets safe to share. This does not give WorkHub access to private sheet data.</p>
+      </div>
     </div>`;
 }
 function taskRow(t) {
@@ -3032,6 +3042,38 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   loadSaved();
   // Firebase sets the signed-in user after this script; reload the account-specific saved link then.
   document.addEventListener("workhub-user-ready",loadSaved);
+})();
+</script>
+
+<script id="workhub-dashboard-google-sheet">
+(function(){
+  const key=()=> "workhub-google-sheet-link-"+((window.currentWorkHubUser&&window.currentWorkHubUser.uid)||"browser");
+  const form=document.getElementById("dashboardGoogleSheetForm");
+  if(!form)return;
+  const input=document.getElementById("dashboardGoogleSheetUrl");
+  const open=document.getElementById("dashboardGoogleSheetOpen");
+  const status=document.getElementById("dashboardGoogleSheetStatus");
+  const wrap=document.getElementById("dashboardGoogleSheetPreviewWrap");
+  const frame=document.getElementById("dashboardGoogleSheetPreview");
+  const parse=value=>{
+    try{
+      const u=new URL(value);
+      const m=u.pathname.match(/^\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+      return u.protocol==="https:"&&["docs.google.com","www.docs.google.com"].includes(u.hostname)&&m?{url:u.href,id:m[1]}:null;
+    }catch(_){return null;}
+  };
+  const display=value=>{
+    const sheet=parse(value);
+    if(!sheet){status.textContent="Please enter a valid Google Sheets link.";return false;}
+    input.value=sheet.url;open.href=sheet.url;open.hidden=false;
+    frame.src="https://docs.google.com/spreadsheets/d/"+sheet.id+"/preview";
+    wrap.hidden=false;status.textContent="Sheet link saved for this browser account.";
+    try{localStorage.setItem(key(),sheet.url);}catch(_){status.textContent="Sheet link ready, but browser storage is unavailable.";}
+    return true;
+  };
+  form.addEventListener("submit",e=>{e.preventDefault();display(input.value.trim());});
+  const load=()=>{try{const value=localStorage.getItem(key());if(value)display(value);}catch(_){}};
+  load();document.addEventListener("workhub-user-ready",load);
 })();
 </script>
 

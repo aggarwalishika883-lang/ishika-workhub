@@ -1533,6 +1533,13 @@ body[data-theme="lavender"] .notice{background:#f7efff;border-color:#eadcf7;colo
   </section>
   <section id="view-import" hidden>
     <div class="page-heading"><div><span class="eyebrow">ONE PLACE FOR YOUR INFORMATION</span><h1>Smart Import Centre</h1><p class="section-intro">Bring information from documents and exported app data into the right WorkHub sections. Review every suggested change before saving.</p></div></div>
+    <div class="card" id="smartQuickAddCard">
+      <h2>Quick Add — no spreadsheet needed</h2>
+      <p class="muted">Type one item per line. A plain title becomes a task. Add details with the simple format below.</p>
+      <textarea id="smartQuickAddText" rows="5" placeholder="Finish English assignment&#10;Submit project | 2026-12-12 | high&#10;Maths exam | 2026-12-15 | event | 10:00"></textarea>
+      <p class="muted" style="margin:7px 0">Format: <strong>Title | Date (optional) | Priority or event | Time (optional)</strong>. Dates use YYYY-MM-DD or DD/MM/YYYY.</p>
+      <div class="row"><button type="button" id="smartQuickAddPrepare">Prepare these items</button><span id="smartQuickAddStatus" class="muted" aria-live="polite">Nothing is saved until you review and apply it below.</span></div>
+    </div>
     <div class="card"><h2>1. Add your sources</h2><p class="muted">PDF, images, Word, PowerPoint, Excel, CSV, text, JSON, HTML, email (.eml) and calendar (.ics). You can also paste copied content. Up to 15 files, 20 MB each.</p><input type="file" id="smartImportFiles" multiple accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.pptx,.xlsx,.xls,.csv,.txt,.md,.json,.html,.htm,.eml,.ics"><textarea id="smartImportPaste" rows="4" placeholder="Or paste information copied from an email, website, document or app export…"></textarea><div class="row" style="margin-top:10px"><button type="button" id="smartImportAnalyze">Read sources & prepare updates</button><span id="smartImportStatus" class="muted" aria-live="polite">Nothing is added until you review and apply it.</span></div></div>
     <div class="card" id="googleSheetLinkCard">
       <h2>Google Sheets — add your sheet link</h2>
@@ -2276,6 +2283,34 @@ async function siExtract(file,status){
  lines.filter(x=>/(exam|meeting|appointment|webinar|interview|deadline|event)\b/i.test(x)&&/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/.test(x)).forEach(line=>{const m=line.match(/\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4})\b/),date=siDate(m&&m[0]);if(date){siAdd({type:"event",title:line.replace(m[0],"").replace(/[:,-]/g," ").trim().slice(0,200)||"Imported event",date,time:"",description:"Extracted from "+file.name},file.name);n++;}});
  if(!n&&text.trim()){siAdd({type:"message",subject:"Imported notes: "+file.name,body:text.trim().slice(0,3500),from:"Smart Import"},file.name);n++;}return n;
 }
+$("#smartQuickAddPrepare").addEventListener("click",()=>{
+ const raw=$("#smartQuickAddText").value.trim(),status=$("#smartQuickAddStatus");
+ if(!raw){status.textContent="Type at least one item first.";return;}
+ const lines=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+ let added=0,invalid=0;
+ lines.forEach(line=>{
+   const parts=line.split("|").map(x=>x.trim()),title=(parts[0]||"").slice(0,200);
+   if(!title){invalid++;return;}
+   const dateRaw=parts[1]||"",date=dateRaw?siDate(dateRaw):"";
+   if(dateRaw&&!date){invalid++;return;}
+   const kind=(parts[2]||"").toLowerCase(),timeRaw=parts[3]||"";
+   const isEvent=/^(event|calendar|exam|meeting|appointment)$/i.test(kind);
+   if(isEvent){
+     if(!date){invalid++;return;}
+     let time="";
+     if(timeRaw){const mt=timeRaw.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);if(!mt){invalid++;return;}let hh=+mt[1];if(mt[3]){if(hh===12)hh=0;if(mt[3].toUpperCase()==="PM")hh+=12;}if(hh>23||+mt[2]>59){invalid++;return;}time=String(hh).padStart(2,"0")+":"+mt[2];}
+     siAdd({type:"event",title,date,time,description:"Added with Quick Add"}, "Quick Add");
+   }else{
+     const priority=["low","medium","high"].includes(kind)?kind:"medium";
+     if(kind&&!["low","medium","high"].includes(kind)){invalid++;return;}
+     siAdd({type:"task",title,due:date,priority},"Quick Add");
+   }
+   added++;
+ });
+ siRender();
+ status.textContent="Prepared "+added+" item(s) for review"+(invalid?"; "+invalid+" line(s) need checking":"")+".";
+ if(added)$("#smartImportStatus").textContent="Quick Add items are ready in the review section below.";
+});
 $("#smartImportFiles").addEventListener("change",()=>{$("#smartImportStatus").textContent=($("#smartImportFiles").files||[]).length+" file(s) selected.";});
 $("#smartImportAnalyze").addEventListener("click",async()=>{
  const files=Array.from($("#smartImportFiles").files||[]),paste=$("#smartImportPaste").value.trim(),status=$("#smartImportStatus");if(!files.length&&!paste){status.textContent="Choose files or paste content first.";return;}if(files.length>15){status.textContent="Select no more than 15 files.";return;}

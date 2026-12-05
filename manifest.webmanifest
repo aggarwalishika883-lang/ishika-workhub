@@ -1,0 +1,20 @@
+{
+  "id": "/ishika-workhub/",
+  "name": "Ishika WorkHub",
+  "short_name": "WorkHub",
+  "description": "Your personal work and productivity space.",
+  "start_url": "/ishika-workhub/",
+  "scope": "/ishika-workhub/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#160b2e",
+  "theme_color": "#6d28d9",
+  "icons": [
+    {
+      "src": "/ishika-workhub/assets/ishika-workhub-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

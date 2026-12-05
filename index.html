@@ -3086,18 +3086,31 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 </script>
 
 <script id="workhub-dashboard-task-import">
-(function(){
- const input=document.getElementById("dashboardTaskImportFile"),button=document.getElementById("dashboardTaskImportBtn"),status=document.getElementById("dashboardTaskImportStatus");
- if(!input||!button||!status)return;
- button.addEventListener("click",()=>{
-  const file=input.files&&input.files[0];
-  if(!file){status.textContent="Choose an Excel or CSV file first.";return;}
-  if(!/\.(csv|xlsx|xls)$/i.test(file.name)){status.textContent="Please choose a .csv, .xlsx or .xls file.";return;}
-  const msg=document.getElementById("importMsg"),before=state.tasks.length;
-  handleFile(file);
-  setTimeout(()=>{const added=state.tasks.length-before;status.textContent=added?"Imported "+added+" task(s). Dashboard totals and progress have been refreshed.":(msg&&msg.textContent)||"No new tasks imported. Check the column names and duplicates.";input.value="";},800);
- });
-})();
+document.addEventListener("click",function(event){
+ const button=event.target.closest("#dashboardTaskImportBtn");
+ if(!button)return;
+ const input=document.getElementById("dashboardTaskImportFile"),status=document.getElementById("dashboardTaskImportStatus");
+ if(!input||!status)return;
+ const file=input.files&&input.files[0];
+ if(!file){status.textContent="Choose an Excel or CSV file first.";return;}
+ if(!/\.(csv|xlsx|xls)$/i.test(file.name)){status.textContent="Please choose a .csv, .xlsx or .xls file.";return;}
+ const reader=new FileReader();
+ reader.onerror=()=>{status.textContent="Could not read the selected file.";};
+ reader.onload=()=>{
+  try{
+   let count=0;
+   if(/\.(xlsx|xls)$/i.test(file.name)){
+    if(!window.XLSX)throw new Error("Excel reader library is unavailable. Please try CSV.");
+    const workbook=XLSX.read(reader.result,{type:"array",cellDates:true});
+    workbook.SheetNames.forEach(name=>{count+=importRows(XLSX.utils.sheet_to_json(workbook.Sheets[name],{header:1,raw:true,defval:""}));});
+   }else count=importRows(parseCsv(String(reader.result).replace(/^\uFEFF/,"")));
+   if(count){save();render();}
+   status.textContent=count?"Imported "+count+" new task(s). Your task list, dashboard progress and overdue count have been updated. Duplicate rows were skipped.":"No new tasks imported. Check that the sheet has a Task or Title column and that its rows are not duplicates.";
+   input.value="";
+  }catch(error){console.error(error);status.textContent="Import failed: "+(error.message||"check your file format.");}
+ };
+ if(/\.(xlsx|xls)$/i.test(file.name))reader.readAsArrayBuffer(file);else reader.readAsText(file);
+});
 </script>
 \n</body>
 </html>

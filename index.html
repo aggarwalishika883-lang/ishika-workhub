@@ -1773,20 +1773,23 @@ function addTask(title, priority, due, ws = state.activeWs) {
 }
 function importRows(rows) {
   if(!Array.isArray(rows)||rows.length<2)return 0;
-  const norm=v=>String(v??"").trim().toLowerCase().replace(/[\s_-]/g,"");
-  const headerIndex=rows.findIndex(r=>{const h=(r||[]).map(norm);return h.some(v=>["title","task","name","activity","action","todo"].includes(v));});
+  const norm=v=>String(v??"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+  const titleNames=["title","task","taskname","tasktitle","taskdescription","work","todo","todoname","activity","action","item","description","name"];
+  const dateNames=["duedate","due","deadline","targetdate","enddate","date","completiondate"];
+  const headerIndex=rows.findIndex(r=>(r||[]).some(v=>titleNames.includes(norm(v))));
   if(headerIndex<0)return 0;
   const headers=(rows[headerIndex]||[]).map(norm),col=names=>headers.findIndex(h=>names.includes(h));
-  const iTitle=col(["title","task","name","activity","action","todo"]),iPri=col(["priority","importance"]),iDue=col(["duedate","due","deadline","date","targetdate"]),iStatus=col(["status","progress","taskstatus"]),iDone=col(["completed","complete","done","iscompleted"]);
+  const iTitle=col(titleNames),iPri=col(["priority","importance","level"]),iDue=col(dateNames),iStatus=col(["status","progress","taskstatus","workstatus"]),iDone=col(["completed","complete","done","iscompleted","finished"]);
+  if(iTitle<0)return 0;
   let count=0;
   rows.slice(headerIndex+1).forEach(r=>{
     const title=String(r[iTitle]??"").trim();if(!title)return;
     const rawPriority=iPri<0?"":String(r[iPri]??"").trim().toLowerCase();
     const rawDate=iDue<0?"":r[iDue],due=rawDate instanceof Date||typeof rawDate==="number"?siDate(rawDate):siDate(String(rawDate??"").trim());
-    const priority=["low","medium","high"].includes(rawPriority)?rawPriority:"medium";
+    const priority=/high|urgent|critical/.test(rawPriority)?"high":/low/.test(rawPriority)?"low":"medium";
     const status=iStatus<0?"":String(r[iStatus]??"").trim().toLowerCase();
     const doneValue=iDone<0?"":String(r[iDone]??"").trim().toLowerCase();
-    const done=["done","complete","completed","finished","closed","yes","true","100%"].includes(status)||["yes","true","1","done","completed"].includes(doneValue);
+    const done=["done","complete","completed","finished","closed","yes","true","100%","100","resolved"].includes(status)||["yes","true","1","done","completed","finished"].includes(doneValue)||status==="100%";
     const duplicate=state.tasks.some(t=>t.ws===state.activeWs&&(t.title||"").trim().toLowerCase()===title.toLowerCase()&&(t.due||"")===(due||""));
     if(!duplicate){addTask(title.slice(0,200),priority,due);state.tasks[state.tasks.length-1].done=done;count++;}
   });
@@ -3089,27 +3092,37 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 document.addEventListener("click",function(event){
  const button=event.target.closest("#dashboardTaskImportBtn");
  if(!button)return;
- const input=document.getElementById("dashboardTaskImportFile"),status=document.getElementById("dashboardTaskImportStatus");
- if(!input||!status)return;
- const file=input.files&&input.files[0];
- if(!file){status.textContent="Choose an Excel or CSV file first.";return;}
- if(!/\.(csv|xlsx|xls)$/i.test(file.name)){status.textContent="Please choose a .csv, .xlsx or .xls file.";return;}
+ const input=document.getElementById("dashboardTaskImportFile");
+ const setStatus=message=>{const el=document.getElementById("dashboardTaskImportStatus");if(el)el.textContent=message;};
+ const file=input&&input.files&&input.files[0];
+ if(!file){setStatus("Please choose your Excel or CSV file first.");return;}
+ const isExcel=/\.(xlsx|xls)$/i.test(file.name);
+ if(!isExcel&&!/\.csv$/i.test(file.name)){setStatus("Unsupported file. Please upload .xlsx, .xls or .csv.");return;}
+ if(isExcel&&!window.XLSX){setStatus("Excel reader did not load. Try exporting your sheet as CSV and upload that file.");return;}
+ setStatus("Reading "+file.name+"…");
  const reader=new FileReader();
- reader.onerror=()=>{status.textContent="Could not read the selected file.";};
+ reader.onerror=()=>setStatus("The browser could not read this file. Please try saving it again as CSV or Excel.");
  reader.onload=()=>{
   try{
    let count=0;
-   if(/\.(xlsx|xls)$/i.test(file.name)){
-    if(!window.XLSX)throw new Error("Excel reader library is unavailable. Please try CSV.");
+   if(isExcel){
     const workbook=XLSX.read(reader.result,{type:"array",cellDates:true});
     workbook.SheetNames.forEach(name=>{count+=importRows(XLSX.utils.sheet_to_json(workbook.Sheets[name],{header:1,raw:true,defval:""}));});
-   }else count=importRows(parseCsv(String(reader.result).replace(/^\uFEFF/,"")));
+   }else{
+    let csv=String(reader.result).replace(/^\uFEFF/,"");
+    const first=csv.split(/\r?\n/,1)[0]||"";
+    const delimiter=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?";":",";
+    if(delimiter!==",")csv=csv.replace(/;/g,",");
+    count=importRows(parseCsv(csv));
+   }
    if(count){save();render();}
-   status.textContent=count?"Imported "+count+" new task(s). Your task list, dashboard progress and overdue count have been updated. Duplicate rows were skipped.":"No new tasks imported. Check that the sheet has a Task or Title column and that its rows are not duplicates.";
    input.value="";
-  }catch(error){console.error(error);status.textContent="Import failed: "+(error.message||"check your file format.");}
+   setStatus(count
+    ? "Success — "+count+" task(s) imported into your current private workspace. Dashboard totals, progress and overdue status have been recalculated. Existing duplicates were skipped."
+    : "No tasks were imported. Check that your first row has a Task, Task Name, Title, Work or Description column, and that the tasks are not already present.");
+  }catch(error){console.error("WorkHub task import error:",error);setStatus("Import failed: "+(error&&error.message?error.message:"please check the file format")+". Your existing tasks were not intentionally changed.");}
  };
- if(/\.(xlsx|xls)$/i.test(file.name))reader.readAsArrayBuffer(file);else reader.readAsText(file);
+ if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);
 });
 </script>
 \n</body>

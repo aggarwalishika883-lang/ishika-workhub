@@ -2832,6 +2832,7 @@ renderSocial();
       return;
     }
     window.currentWorkHubUser = user;
+    document.dispatchEvent(new Event("workhub-user-ready"));
     window.workHubFirestore = firestore;
     verifyWorkHubBackend(user);
     document.body.classList.add("authenticated");

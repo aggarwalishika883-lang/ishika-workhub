@@ -1346,6 +1346,8 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
       </div>
     </div>
     <div class="card">
+      <h2>＋ Add a task manually</h2>
+      <p class="section-intro">Enter your task, choose its priority and set a due date. Tasks are saved in your current private workspace.</p>
       <form class="grid-add" id="addForm">
         <input type="text" id="title" placeholder="What needs to be done?" required maxlength="200">
         <select id="priority" aria-label="Priority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select>
@@ -1360,6 +1362,7 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
           <button type="button" class="secondary active" data-filter="all">All</button>
           <button type="button" class="secondary" data-filter="active">Active</button>
           <button type="button" class="secondary" data-filter="completed">Completed</button>
+          <button type="button" class="secondary" data-filter="overdue">Overdue</button>
         </div>
       </div>
       <div class="muted" id="stats" style="margin-top:8px"></div>
@@ -1942,7 +1945,7 @@ function renderWorkspaces() {
   $("#wsSelect").innerHTML = state.workspaces.map(w => `<option value="${esc(w.id)}" ${w.id === state.activeWs ? "selected" : ""}>${esc(w.name)}</option>`).join("");
   const inWs = state.tasks.filter(t => t.ws === state.activeWs);
   const shown = inWs
-    .filter(t => filter === "all" || (filter === "active" ? !t.done : t.done))
+    .filter(t => filter === "all" || (filter === "active" ? !t.done : filter === "completed" ? t.done : isOverdue(t)))
     .filter(t => !search || t.title.toLowerCase().includes(search))
     .sort((a, b) => {
       if (a.done !== b.done) return a.done ? 1 : -1;
@@ -1952,7 +1955,10 @@ function renderWorkspaces() {
   $("#taskList").innerHTML = shown.map(t => editingId === t.id ? editRow(t) : taskRow(t)).join("");
   $("#emptyMsg").hidden = shown.length > 0;
   const done = inWs.filter(t => t.done).length;
-  $("#stats").textContent = (inWs.length - done) + " active · " + done + " completed";
+  const overdueCount = inWs.filter(isOverdue).length;
+  $("#stats").textContent = (inWs.length - done) + " active · " + done + " completed · " + overdueCount + " overdue";
+  const overdueButton = document.querySelector('[data-filter="overdue"]');
+  if (overdueButton) overdueButton.textContent = "Overdue (" + overdueCount + ")";
 }
 const NEWS_CATS = ["India", "World", "Politics", "Business", "Economy", "Technology", "Artificial Intelligence", "Science", "Education", "Health", "Environment", "Social Impact", "NGO & Charity", "Fundraising", "Sports", "Entertainment", "Korean News", "K-pop", "Music"];
 let newsCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);

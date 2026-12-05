@@ -1093,6 +1093,29 @@ body[data-theme="dark"] .social-inbox-tile,body[data-theme="dark"] .news-col{
 <meta name="apple-mobile-web-app-title" content="WorkHub">
 <link rel="icon" type="image/svg+xml" href="./assets/ishika-workhub-logo.svg">
 <style>@media (display-mode: standalone) { body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); } }</style>
+
+<style id="workhub-three-theme-system">
+/* Three selectable WorkHub themes: modern purple, dark galaxy, light lavender */
+body[data-theme="modern"]{--bg:#f3f2ff;--surface:#fff;--text:#242044;--muted:#777292;--border:#e5e1fb;--accent:#6654dc;--shadow:0 12px 34px rgba(67,51,145,.09);background:radial-gradient(ellipse at 88% 0%,#e5ddff 0,transparent 34%),linear-gradient(145deg,#f8f7ff,#f0efff 58%,#fbfaff);color:var(--text)}
+body[data-theme="modern"] .tabs,body[data-theme="modern"] .card,body[data-theme="modern"] .stat,body[data-theme="modern"] .blog-card{background:rgba(255,255,255,.94);border-color:var(--border)}
+body[data-theme="modern"] .tab.active{background:#ece8ff;color:#5141c6}
+body[data-theme="modern"] .notice{background:#f0edff;border-color:#ded7ff;color:#5e548d}
+body[data-theme="galaxy"]{--bg:#0b1020;--surface:#151b31;--text:#f0edff;--muted:#aaa5c7;--border:#30304f;--accent:#a18aff;--shadow:0 12px 38px rgba(0,0,0,.25);background:radial-gradient(ellipse at 85% 0%,rgba(112,75,205,.26),transparent 35%),radial-gradient(ellipse at 10% 35%,rgba(65,67,150,.17),transparent 35%),#0b1020;color:var(--text)}
+body[data-theme="galaxy"] .app-header{background:linear-gradient(115deg,#10152e,#29204f 55%,#6944a9);border:1px solid #40356c}
+body[data-theme="galaxy"] .tabs,body[data-theme="galaxy"] .card,body[data-theme="galaxy"] .stat,body[data-theme="galaxy"] .blog-card{background:rgba(21,27,49,.96);border-color:#30304f;color:var(--text)}
+body[data-theme="galaxy"] .tab{color:#c0bbdc}body[data-theme="galaxy"] .tab.active{background:#33285b;color:#eee8ff}
+body[data-theme="galaxy"] .card h2,body[data-theme="galaxy"] .page-heading h1,body[data-theme="galaxy"] .blog-card h3{color:#f0edff}
+body[data-theme="galaxy"] input,body[data-theme="galaxy"] select,body[data-theme="galaxy"] textarea{background:#10162a;color:#f0edff;border-color:#3a3a5e}
+body[data-theme="galaxy"] .notice,body[data-theme="galaxy"] .social-post,body[data-theme="galaxy"] .news-col{background:#1b2140;border-color:#37365f;color:#d4cfee}
+body[data-theme="galaxy"] .utility-btn{background:#1a2040;color:#eeeaff;border-color:#3b3764}
+body[data-theme="lavender"]{--bg:#f8f5ff;--surface:#fff;--text:#302747;--muted:#827792;--border:#eee5f7;--accent:#9b79c8;--shadow:0 8px 26px rgba(91,66,123,.055);background:linear-gradient(145deg,#fffaff,#f6f0ff 58%,#fbf8ff);color:var(--text)}
+body[data-theme="lavender"] .app-header{background:linear-gradient(115deg,#4c3768,#8062a1 58%,#b18bc9)}
+body[data-theme="lavender"] .tabs,body[data-theme="lavender"] .card,body[data-theme="lavender"] .stat,body[data-theme="lavender"] .blog-card{background:rgba(255,255,255,.96);border-color:#eee5f7}
+body[data-theme="lavender"] .tab.active{background:#f1e8fb;color:#684b8b}
+body[data-theme="lavender"] .notice{background:#f7efff;border-color:#eadcf7;color:#715987}
+@media(prefers-reduced-motion:no-preference){body[data-theme="modern"],body[data-theme="galaxy"],body[data-theme="lavender"]{transition:background .25s ease,color .25s ease}}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -1626,24 +1649,31 @@ const PRI = { high: 0, medium: 1, low: 2 };
 // Global workspace utilities: local theme preference and portable JSON backup.
 (function initWorkHubUtilities(){
   const savedTheme = localStorage.getItem("workhub-theme");
-  document.body.dataset.theme = savedTheme === "light" ? "light" : "dark";
-  document.documentElement.style.colorScheme = document.body.dataset.theme;
+  const themeAliases = { dark: "galaxy", light: "lavender" };
+  const allowedThemes = ["modern", "galaxy", "lavender"];
+  const initialTheme = themeAliases[savedTheme] || savedTheme;
+  document.body.dataset.theme = allowedThemes.includes(initialTheme) ? initialTheme : "modern";
+  document.documentElement.style.colorScheme = document.body.dataset.theme === "galaxy" ? "dark" : "light";
   const dateLabel = document.getElementById("todayLabel");
   if (dateLabel) dateLabel.textContent = new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"});
   const year = document.getElementById("footerYear"); if (year) year.textContent = "© " + new Date().getFullYear();
   const theme = document.getElementById("themeToggle");
+  const themeNames = { modern: "Modern purple", galaxy: "Dark galaxy", lavender: "Light lavender" };
+  const themeOrder = ["modern", "galaxy", "lavender"];
   const syncThemeControls = () => {
-    const dark = document.body.dataset.theme === "dark";
-    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    const current = document.body.dataset.theme || "modern";
+    document.documentElement.style.colorScheme = current === "galaxy" ? "dark" : "light";
     if (theme) {
-      theme.innerHTML = dark ? "☀ <span>Light mode</span>" : "☾ <span>Dark mode</span>";
-      theme.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      theme.innerHTML = "🎨 <span>" + themeNames[current] + "</span>";
+      theme.setAttribute("aria-label", "Current theme: " + themeNames[current] + ". Click to change theme");
+      theme.title = "Change appearance";
     }
     const settingsTheme = document.getElementById("settingsThemeToggle");
-    if (settingsTheme) settingsTheme.textContent = dark ? "Switch to light theme" : "Switch to dark theme";
+    if (settingsTheme) settingsTheme.textContent = "Current: " + themeNames[current] + " — click to cycle themes";
   };
   if (theme) theme.addEventListener("click",()=>{
-    const next = document.body.dataset.theme === "dark" ? "light" : "dark";
+    const current = document.body.dataset.theme || "modern";
+    const next = themeOrder[(themeOrder.indexOf(current) + 1) % themeOrder.length];
     document.body.dataset.theme = next;
     localStorage.setItem("workhub-theme",next);
     syncThemeControls();

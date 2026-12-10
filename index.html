@@ -1128,6 +1128,40 @@ body[data-theme="lavender"] .notice{background:#f7efff;border-color:#eadcf7;colo
 @media(max-width:650px){.theme-picker{grid-template-columns:1fr}.theme-choice{min-height:62px}}
 </style>
 
+
+<style id="workhub-readable-theme-input-fix">
+/* Keep typed text, selected values and date/time controls readable in every theme. */
+body[data-theme] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme] select,
+body[data-theme] textarea {
+  color:var(--text)!important;
+  -webkit-text-fill-color:var(--text);
+  caret-color:var(--accent);
+}
+body[data-theme] input::placeholder,
+body[data-theme] textarea::placeholder {
+  color:var(--muted)!important;
+  -webkit-text-fill-color:var(--muted);
+  opacity:1;
+}
+body[data-theme="galaxy"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme="galaxy"] select,
+body[data-theme="galaxy"] textarea {
+  background:#10162a!important;
+  border-color:#555078!important;
+  color:#f7f3ff!important;
+  -webkit-text-fill-color:#f7f3ff!important;
+}
+body[data-theme="galaxy"] input::placeholder,
+body[data-theme="galaxy"] textarea::placeholder {
+  color:#bdb5d8!important;
+  -webkit-text-fill-color:#bdb5d8!important;
+}
+body[data-theme="galaxy"] select option {background:#151b31;color:#f7f3ff;}
+body[data-theme="modern"] select option,
+body[data-theme="lavender"] select option {background:#fff;color:#242044;}
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -1514,6 +1548,13 @@ body[data-theme="lavender"] .notice{background:#f7efff;border-color:#eadcf7;colo
 
   <section id="view-calendar" hidden>
     <div class="page-heading"><div><span class="eyebrow">PLAN YOUR TIME</span><h1>My Schedule</h1><p class="section-intro">Manage appointments, meetings, reminders and task deadlines in one calendar.</p></div></div>
+    <div class="card" id="googleCalendarLinkCard">
+      <div class="news-calendar-head">
+        <div><span class="eyebrow">GOOGLE CALENDAR</span><h2 style="margin:5px 0 0">Your Google Calendar</h2><p class="section-intro" style="margin:5px 0 0">Open your Google Calendar month view alongside your private WorkHub schedule.</p></div>
+        <a class="primary-link" href="https://calendar.google.com/calendar/u/0/r/month/2026/12/1?pli=1" target="_blank" rel="noopener noreferrer">Open Google Calendar ↗</a>
+      </div>
+      <p class="muted" style="margin:12px 0 0">This opens your Google Calendar in a new tab. Your Google events are not copied into WorkHub. To display the calendar directly inside this page, use the official embed code from Google Calendar settings; make it public only if you are comfortable sharing its event details.</p>
+    </div>
     <div class="card">
       <div class="news-calendar-head"><div><span class="eyebrow">MONTH VIEW</span><h2 id="scheduleMonthLabel" style="margin:5px 0 0">Month</h2></div><div class="row"><button type="button" class="secondary" id="schedulePrev" aria-label="Previous month">‹</button><button type="button" class="secondary" id="scheduleToday">Today</button><button type="button" class="secondary" id="scheduleNext" aria-label="Next month">›</button></div></div>
       <div class="news-calendar" id="scheduleCalendar" aria-label="Schedule calendar"></div>

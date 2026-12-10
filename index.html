@@ -1162,6 +1162,29 @@ body[data-theme="modern"] select option,
 body[data-theme="lavender"] select option {background:#fff;color:#242044;}
 </style>
 
+
+<style id="workhub-final-theme-contrast-fix">
+/* Final theme contrast pass: keep text and controls readable in every saved theme. */
+html { color-scheme: light; }
+html:has(body[data-theme="galaxy"]) { color-scheme: dark; }
+body[data-theme="modern"], body[data-theme="lavender"] { color: #302747 !important; }
+body[data-theme="galaxy"] { color: #f3edff !important; }
+body[data-theme="modern"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme="modern"] select, body[data-theme="modern"] textarea,
+body[data-theme="lavender"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme="lavender"] select, body[data-theme="lavender"] textarea {
+  background: #fff !important; color: #302747 !important; -webkit-text-fill-color: #302747 !important;
+}
+body[data-theme="galaxy"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body[data-theme="galaxy"] select, body[data-theme="galaxy"] textarea {
+  background: #10162a !important; color: #f7f3ff !important; -webkit-text-fill-color: #f7f3ff !important;
+  border-color: #555078 !important;
+}
+body[data-theme="modern"] input::placeholder, body[data-theme="modern"] textarea::placeholder,
+body[data-theme="lavender"] input::placeholder, body[data-theme="lavender"] textarea::placeholder { color:#77708c!important; -webkit-text-fill-color:#77708c!important; }
+body[data-theme="galaxy"] input::placeholder, body[data-theme="galaxy"] textarea::placeholder { color:#bdb5d8!important; -webkit-text-fill-color:#bdb5d8!important; }
+</style>
+
 </head>
 <body>
 <div id="authScreen" class="auth-screen">
@@ -3270,5 +3293,48 @@ document.addEventListener("click",function(event){
  if(isExcel)reader.readAsArrayBuffer(file);else reader.readAsText(file);
 });
 </script>
-\n</body>
+\n
+<script id="workhub-unified-theme-controller">
+(function(){
+  const allowed = ["modern","galaxy","lavender"];
+  const names = {modern:"Modern purple",galaxy:"Dark galaxy",lavender:"Light lavender"};
+  const aliases = {dark:"galaxy",light:"lavender"};
+  function applyTheme(choice){
+    choice = aliases[choice] || choice;
+    if(!allowed.includes(choice)) choice = "modern";
+    document.body.dataset.theme = choice;
+    document.documentElement.style.colorScheme = choice === "galaxy" ? "dark" : "light";
+    try { localStorage.setItem("workhub-theme", choice); } catch(e) {}
+    const top = document.getElementById("themeToggle");
+    if(top){
+      top.innerHTML = "🎨 <span>" + names[choice] + "</span>";
+      top.setAttribute("aria-label","Current theme: " + names[choice] + ". Click to change theme");
+      top.title = "Change appearance";
+    }
+    document.querySelectorAll("[data-theme-choice]").forEach(button=>{
+      const selected = button.dataset.themeChoice === choice;
+      button.setAttribute("aria-pressed",selected?"true":"false");
+      button.classList.toggle("selected",selected);
+    });
+    const status = document.getElementById("themePreferenceStatus");
+    if(status) status.textContent = "Current appearance: " + names[choice] + ". Your choice is saved in this browser.";
+  }
+  document.addEventListener("click",function(event){
+    const choiceButton = event.target.closest("[data-theme-choice]");
+    const topButton = event.target.closest("#themeToggle");
+    if(!choiceButton && !topButton) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const current = document.body.dataset.theme || "modern";
+    const next = choiceButton ? choiceButton.dataset.themeChoice :
+      (["modern","galaxy","lavender"][(allowed.indexOf(current)+1)%allowed.length]);
+    applyTheme(next);
+  },true);
+  let saved = "modern";
+  try { saved = localStorage.getItem("workhub-theme") || "modern"; } catch(e) {}
+  applyTheme(saved);
+})();
+</script>
+
+</body>
 </html>
